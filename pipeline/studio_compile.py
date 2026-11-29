@@ -75,7 +75,7 @@ def _counter(num: Dict[str, Any], words, size: int, color: str = "") -> str:
 
 HEADER = """import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {Abs, ArText, Counter, Filter, Flow, Hub, Icon, KeyLine, LAYOUT, Level, MapLayer, Pinned, Ribbon, Ring, SceneProps, Shrink, Stack, Steps, Tally, Timeline, interpolate, useIdle, useKit, useSpr, enter} from '../kit';
+import {Abs, ArText, Counter, Filter, Flow, Hub, Icon, Interactive, KeyLine, LAYOUT, Level, MapLayer, Pinned, Ribbon, Ring, SceneProps, Shrink, Stack, Steps, Tally, Timeline, interpolate, useGsapTimeline, useIdle, useKit, useSpr, enter} from '../kit';
 """
 
 HERO_ICON = """
@@ -117,6 +117,8 @@ def compile_shot(shot: Dict[str, Any], ctx: Dict[str, Any], ds: Dict[str, Any]) 
     _CAP["s"] = HERO_CAP * ctx["dur"] / FPS
     ribbon = f"      <Ribbon variant={{{int(ds['motif']['ribbon_variant'])}}} />"
     top = "LAYOUT.beat.top + 10"
+    keyword_at = _at(words, shot.get("keyword_at"), 0.35, hero=False)
+    drift_x = -14 if dev in ("map", "versus", "flow") else 14
     helpers, body = "", []
     if dev in MECHANISMS:
         m = shot["mech"]
@@ -225,12 +227,20 @@ export default function Scene({{dur, data}}: SceneProps) {{
   // virtual camera: slow push-in + gentle bob on the content; the ribbon stays outside it (slower layer = parallax)
   const cam = interpolate(k.frame, [0, Math.max(1, dur)], [1, {CAMERA_PUSH}], {{extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}});
   const bob = useIdle({CAMERA_BOB}, 4.5, 0);
+  const scope = useGsapTimeline<HTMLDivElement>(({{timeline: tl, selector: q}}) => {{
+    tl.addLabel('intro', 0);
+    tl.fromTo(q('.studio-shot-content'), {{opacity: 0, y: 56, scale: 0.96}}, {{opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out'}}, 'intro');
+    tl.addLabel('keyword', {max(0.65, keyword_at - 0.1):.2f});
+    tl.to(q('.studio-shot-content'), {{x: {drift_x}, duration: 0.72, ease: 'sine.inOut'}}, 'keyword');
+  }});
   return (
     <AbsoluteFill>
 {ribbon}
-      <AbsoluteFill style={{{{transform: `translateY(${{bob}}px) scale(${{cam}})`, transformOrigin: '50% 45%'}}}}>
+      <Interactive.Div name="Studio scene content" ref={{scope}} style={{{{position: 'absolute', inset: 0}}}}>
+      <div className="studio-shot-content" style={{{{position: 'absolute', inset: 0, transform: `translateY(${{bob}}px) scale(${{cam}})`, transformOrigin: '50% 45%'}}}}>
 {chr(10).join(body)}
-      </AbsoluteFill>
+      </div>
+      </Interactive.Div>
     </AbsoluteFill>
   );
 }}

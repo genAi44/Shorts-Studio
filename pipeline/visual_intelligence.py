@@ -47,11 +47,17 @@ _HISTORICAL_EVENT_LOCATIONS: Dict[str, Dict[str, Any]] = {
     "الكولوسيوم": {"name_ar": "الكولوسيوم", "name_en": "Colosseum Rome", "iso3": "ITA", "kind": "landmark", "era": "Ancient Rome"},
 }
 
+from .config import MAPS_ONLY  # noqa: E402
 from .visual_intelligence_prompts import _VISUAL_MODES, _VI_SYSTEM  # noqa: E402,F401 (split out)
 
 def _vi_system() -> str:
     from .director_plan import LANGUAGE_CONTRACT
-    return _VI_SYSTEM.replace("{contract}", LANGUAGE_CONTRACT)
+    text = _VI_SYSTEM.replace("{contract}", LANGUAGE_CONTRACT)
+    if MAPS_ONLY:
+        text += ("\n\nMAPS ONLY: photographs are disabled in this video. Never return historical_photo or modern_photo; "
+                 "use map_zoom / battle_map for every scene that names a real place, set needs_map_overlay true for it, "
+                 "and give its exact countries/points. media_query_en/must_show are ignored (there is no photo step).")
+    return text
 
 
 def _detect_era_from_text(text: str) -> Tuple[Optional[int], Optional[int], bool, str]:
@@ -132,13 +138,13 @@ def _choose_deterministic_visual_mode(
     if _SPLIT_KW.search(narration):
         return "split_diagram"
     if _WAR_KW.search(narration) and has_geo:
-        return "battle_map" if scene_idx % 2 == 1 else "historical_photo"
+        return "battle_map" if (MAPS_ONLY or scene_idx % 2 == 1) else "historical_photo"
     if _DATA_KW.search(narration):
         return "comparison_chart" if "مقارنة" in narration or "مقابل" in narration else "stat_infographic"
     if _TIME_KW.search(narration) and len(_YEAR_RE.findall(narration)) >= 2:
         return "timeline"
     if has_geo:
-        return "historical_photo" if is_historical else "modern_photo"
+        return "map_zoom" if MAPS_ONLY else ("historical_photo" if is_historical else "modern_photo")
     return "custom_motion"
 
 
@@ -267,7 +273,8 @@ def build_deterministic_visual_plan(
             "media_query_en": media_q,
             "must_show": f"{primary_loc_en} {era_tok}".strip() or title,
             "avoid": avoid_str,
-            "motion_style": "archival ken-burns + map pin" if "photo" in vis_mode else "progressive semantic reveal",
+            "motion_style": (("slow map push-in + pin drop") if vis_mode in ("map_zoom", "battle_map") else
+                             ("archival ken-burns + map pin" if "photo" in vis_mode else "progressive semantic reveal")),
             "sfx_cue": "impact" if role in ("hook", "open_loop") else ("ding" if role in ("cta", "loop") else "whoosh"),
             "transition_to_next": "wipe" if vis_mode == "split_diagram" else "crossfade",
             "scene_plan": {
@@ -332,6 +339,9 @@ def _validate_and_enrich_plan(
         if vis_mode not in _VISUAL_MODES:
             vis_mode = fb.get("visual_mode", "custom_motion")
 
+        if MAPS_ONLY and vis_mode in ("historical_photo", "modern_photo"):
+            vis_mode = "map_zoom"
+
         is_hist = bool(raw_sc.get("is_historical", fb.get("is_historical", False)))
         avoid = str(raw_sc.get("avoid") or fb.get("avoid") or "")
         if is_hist and "modern" not in avoid.lower():
@@ -344,7 +354,7 @@ def _validate_and_enrich_plan(
             "historical_era": str(raw_sc.get("historical_era") or fb.get("historical_era") or ""),
             "is_historical": is_hist,
             "visual_mode": vis_mode,
-            "needs_map_overlay": bool(raw_sc.get("needs_map_overlay", fb.get("needs_map_overlay", False))),
+            "needs_map_overlay": bool(raw_sc.get("needs_map_overlay", fb.get("needs_map_overlay", False))) or (MAPS_ONLY and bool(locs)),
             "needs_comparison": bool(raw_sc.get("needs_comparison", fb.get("needs_comparison", False))),
             "media_query_en": str(raw_sc.get("media_query_en") or fb.get("media_query_en") or ""),
             "must_show": str(raw_sc.get("must_show") or fb.get("must_show") or ""),

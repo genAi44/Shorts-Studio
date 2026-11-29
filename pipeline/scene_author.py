@@ -39,6 +39,7 @@ FLAT_STD = 6.0
 STATE_LEAD_FRAMES = 2       # a visual state enters this many frames before its trigger word (anticipation)
 HERO_MIN_COVER = 0.06       # rendered SVG content must cover >= 6% of its viewBox
 HERO_MIN_PX = 160           # and be at least this big on the 1080x1920 canvas (both sides)
+HERO_MIN_INK = 0.12         # and PAINT >= 12% of the pixels it occupies: empty outlines / a few isolated marks are not an illustration
 
 # The designer's visual description of a scene: 13 fields (A elements, B visual states, C composition & layout, + the hero).
 STORYBOARD_FIELDS = (
@@ -210,7 +211,30 @@ def _flat(path: Path) -> bool:
     return float(arr[280:1380, :].std()) < FLAT_STD
 
 
-from .scene_inputs import NATIVE_KINDS, attach_photos, director_decision, has_native_visual, scene_requirements  # noqa: E402,F401
+def _ink_ratio(path: Path, box: Any) -> Optional[float]:
+    """Share of a screen box that is actually painted (pixels that differ from the box's dominant colour).
+    A hero SVG of one empty outline plus two dots paints ~5%; a real illustration paints well over 20%.
+    None when the box is too small to measure (the other hero checks already report that)."""
+    import numpy as np
+    from PIL import Image
+    try:
+        x0, y0, x1, y1 = (int(round(float(v))) for v in list(box)[:4])
+        arr = np.asarray(Image.open(path).convert("RGB"), dtype=np.int16)
+        h, w = arr.shape[:2]
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+        if x1 - x0 < 40 or y1 - y0 < 40:
+            return None
+        flat = arr[y0:y1, x0:x1].reshape(-1, 3)
+        q = flat // 16
+        codes = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
+        bg_code = int(np.bincount(codes, minlength=4096).argmax())
+        bg = flat[codes == bg_code].mean(axis=0)
+        return float((np.abs(flat - bg).max(axis=1) > 24).mean())
+    except Exception:  # noqa: BLE001 - a failed measurement must not fail the scene on its own
+        return None
+
+
+from .scene_inputs import NATIVE_KINDS, attach_photos, director_decision, gsap_timeline_requirements, has_native_visual, scene_requirements  # noqa: E402,F401
 from .scene_hook import HOOK_MAX_TEXTS, HOOK_MAX_WORDS, hook_problems  # noqa: E402,F401
 
 
@@ -282,6 +306,11 @@ def sandbox_render(items: Dict[str, Dict[str, Any]], style: Dict[str, Any], work
                     if hero.get("cover", 0) < HERO_MIN_COVER or hero.get("painted", 0) < 3:
                         problems[name].append(f"the rendered hero SVG draws almost nothing (covers {hero.get('cover', 0):.0%} of its viewBox, "
                                               f"{hero.get('painted', 0)} visible shapes): draw a real illustration that fills its viewBox")
+                    ink = _ink_ratio(img, hero.get("box") or hb)
+                    if ink is not None and ink < HERO_MIN_INK:
+                        problems[name].append(f"the hero SVG is nearly empty: only {ink:.0%} of the area it occupies is painted "
+                                              f"(need >= {HERO_MIN_INK:.0%}). Draw solid filled shapes that build the subject - an unfilled outline, "
+                                              "a hollow frame or a few dots on a blank box is not an illustration")
             bb = aud.get("bbox")
             hero = aud.get("hero") or {}
             if bb and hero.get("box") and hero.get("opacity", 1) >= 0.3:  # the hero SVG is content too: what it PAINTS, not its box

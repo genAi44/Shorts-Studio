@@ -1,5 +1,6 @@
 """Split from `pipeline/direct.py` (re-exported there); see that module."""
 import json
+import re
 from .direct import _PLAYBOOK, sentences  # noqa: E402
 
 
@@ -65,6 +66,40 @@ AREA_RULES = """
 - Two consecutive area_map beats are allowed; the system changes the layout between them."""
 
 
+MAP_FIRST_RULES = """
+
+## Maps are the backbone of this video (photographs are disabled)
+
+Kind "photo" is NOT available in this video: the engine never fetches or shows photographs. The map is the establishing shot of every place the script names, so it is the proof of the sentence, not decoration.
+- Most beats are "map", "area_map" or "map_pin" on the real places their sentences name.
+- Every map beat carries the real geography of ITS OWN sentence: ISO3 "countries", the "highlight" and "points" with real coordinates (never invented, never borrowed from another scene).
+- Never two maps of the same view in a row: change the country, the points, the zoom or the camera.
+- A sentence that states a size or compares two sizes is "area_map" (the area rule above).
+- A sentence with no real place (a mechanism, a cause, an idea, a number) is "custom_scene", "stat", "bars", "timeline" or "line_chart" - still never "photo".
+- Never use "photo", "photo_subject", "query", "must_show" or "alt_queries": there is no photo step in this video.
+"""
+
+_PHOTO_BULLET = '   - "photo": the sentence names a real place, landmark, person or historical event that a licensed photo can show (see the photo rules).'
+_MAP_BULLET = '   - "photo" is DISABLED in this video: never choose it; a sentence that names a real place becomes "map", "area_map" or "map_pin".'
+
+_PHOTO_VARIETY = "   Variety rule: never more than 2 consecutive scenes of the same kind (drawn, map or photo), at most 2 map scenes per video (where the place is introduced and where its borders matter), and when the script names a real place at least one scene shows it as a photo or a map."
+_MAP_VARIETY = "   Variety rule (maps are the backbone): most scenes are maps of the real places the script names, and no two consecutive maps show the same view; never more than 2 consecutive drawn scenes."
+
+_PHOTO_EXAMPLE = '{"kind":"photo","title":"...","concept":"...","camera":"parallax","query":"...","text":"..."}'
+_MAP_EXAMPLE = '{"kind":"map","title":"...","concept":"...","camera":"zoom-in","countries":["BOL"],"highlight":["BOL"],"points":[{"lat":-16.5,"lon":-68.15}]}'
+
+_PHOTO_SUBJECT_RE = re.compile(r'\n\s*Give every custom_scene a "photo_subject".*?nothing real fits\.', re.S)
+
+
+def _maps_first_system(text: str) -> str:
+    """نص المخرج في نمط الخرائط: بلا صور وبلا photo_subject، والخرائط هي العمود الفقري."""
+    text = text.replace(_PHOTO_BULLET, _MAP_BULLET)
+    text = _PHOTO_SUBJECT_RE.sub("", text)
+    text = text.replace(_PHOTO_VARIETY, _MAP_VARIETY)
+    text = text.replace(_PHOTO_EXAMPLE, _MAP_EXAMPLE)
+    return text + MAP_FIRST_RULES
+
+
 VISUAL_CRAFT = """
 
 ## Visual craft (what separates a gripping video from generic slides):
@@ -81,7 +116,12 @@ def director_system(photos=True):
     from .director_plan import LANGUAGE_CONTRACT
     from .skills import DIRECTOR_SKILLS, skills_block
     pb = f"\n## Motion playbook:\n{_PLAYBOOK}\n\n" if _PLAYBOOK else ""
-    return LANGUAGE_CONTRACT + "\n\n" + pb + DIRECTOR_SYSTEM + VISUAL_CRAFT + AREA_RULES + (PHOTO_RULES if photos else "") + skills_block(DIRECTOR_SKILLS)
+    body = DIRECTOR_SYSTEM + VISUAL_CRAFT + AREA_RULES
+    if photos:
+        body += PHOTO_RULES
+    else:
+        body = _maps_first_system(body)
+    return LANGUAGE_CONTRACT + "\n\n" + pb + body + skills_block(DIRECTOR_SKILLS)
 
 def director_prompt(script, scenes, mood=""):
     items = []

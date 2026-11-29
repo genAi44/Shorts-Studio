@@ -7,7 +7,7 @@ C, P, M = [{"kind": "custom_scene"}], [{"kind": "photo"}], [{"kind": "map"}]
 
 
 def test_all_custom_scene_is_rejected():
-    reasons = variety_reasons({i: C for i in IDS}, IDS)
+    reasons = variety_reasons({i: C for i in IDS}, IDS, photos_allowed=True)
     assert len(reasons) == 1 and "photo or map" in reasons[0]
 
 
@@ -36,5 +36,26 @@ def test_a_run_of_maps_and_too_many_maps_are_rejected():
     """Seen with DeepSeek V4-Pro: 7 of 8 scenes the same Los Angeles map."""
     plan = {i: M for i in IDS}
     plan["open_loop2"] = [{"kind": "generative_canvas"}]
-    reasons = variety_reasons(plan, IDS)
+    reasons = variety_reasons(plan, IDS, photos_allowed=True)
     assert any("consecutive scenes are all map" in r for r in reasons) and any("map scenes (max 2" in r for r in reasons)
+
+
+def test_a_photo_beat_becomes_a_map_of_its_place():
+    """خرائط فقط: مقطع photo من المخرج لا يصل إلى الشاشة كصورة، بل خريطة للبلد المذكور في جملته."""
+    from pipeline.direct_apply import _maps_first_pass
+    targets = [{"id": "hook", "narration": "سور الصين العظيم أطول سور في التاريخ.",
+                "beats": [{"kind": "photo", "query": "Great Wall of China", "title": "السور العظيم"}]}]
+    _maps_first_pass(targets)
+    beat = targets[0]["beats"][0]
+    assert beat["kind"] == "map" and "CHN" in beat["countries"] and beat["title"] == "السور العظيم"
+
+
+def test_maps_are_the_backbone_when_photos_are_disabled():
+    """Maps-only mode: a run of maps is the point, only a long unbroken run or a repeated view is rejected."""
+    plan = {"hook": M, "lead": M, "body1": [{"kind": "stat", "number": "26"}], "open_loop1": M,
+            "body2": M, "open_loop2": [{"kind": "stat", "number": "26"}], "body3": M, "cta": [{"kind": "generative_canvas"}]}
+    assert variety_reasons(plan, IDS, photos_allowed=False) == []
+    too_many = variety_reasons({i: M for i in IDS}, IDS, photos_allowed=False)
+    assert any("consecutive scenes are all map" in r for r in too_many)
+    assert any("map scenes (max 7" in r for r in too_many)
+    assert not any("photo" in r for r in too_many)

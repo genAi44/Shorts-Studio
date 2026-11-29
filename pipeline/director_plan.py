@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from .config import record_fallback
 
-PLAN_VERSION = 2   # 2: the plan is written in English (cached v1 plans were free-language)
+PLAN_VERSION = 3   # 3: continuity is narrative/motif-only; cached plans may have prescribed one fixed look
 
 # Shared by every LLM stage that plans or designs scenes (director, visual intelligence, designer): the models think and write in
 # English, the video stays Arabic. The narration, its word timings and every on-screen string are never translated.
@@ -62,7 +62,11 @@ You receive the video title and its scenes (id, role, narration). For EACH scene
   scale metaphor, timeline, cause-and-effect chain, close-up on one object...). Vary it between neighbouring scenes.
 - transition_trigger: the exact word or short phrase, copied VERBATIM (Arabic) from THIS scene's narration, on which the scene hands over to the next one
   (usually its last strong word). "" only for the last scene.
-- continuity: what must stay consistent across the cut (a recurring motif, a colour role, an element that carries over, the same place).
+- continuity: what carries the STORY across the cut: a recurring physical object, a map location, a visual action that
+  continues, or a question that the next scene answers. It must be brief and specific.
+  Continuity is NOT a fixed art direction: never prescribe a background colour, palette, accent colour, font, lighting,
+  camera framing, or a repeated layout. The next scene must be free to use a different composition and visual world detail
+  while retaining the narrative handoff.
 
 Avoid repeating the same idea or information in two scenes. Keep the narrative arc: hook -> build -> one breathing moment -> climax -> loop.
 
@@ -216,7 +220,7 @@ def fallback_scene(it: Dict[str, Any], n: int, total: int, prev: Optional[Dict[s
         "relation_to_next": "loops back to the hook" if n == total - 1 else "sets up the next scene",
         "visual_storytelling": "concrete visual proof of the sentence",
         "transition_trigger": "" if n == total - 1 or not words else words[-1],
-        "continuity": "keep the video's colour roles and recurring motif",
+        "continuity": "carry one story object or unresolved question into the next scene without repeating its composition",
     }
 
 

@@ -261,6 +261,7 @@ def _check_still_darkness(spec: Dict[str, Any], job_dir: str) -> Optional[Dict[s
 
 def _audit_design_repetition(spec: Dict[str, Any]) -> List[Dict[str, str]]:
     """Flags when the same scene visual 'kind' appears more than MAX_REPEAT times in one video."""
+    from .config import MAPS_ONLY
     MAX_REPEAT = 2
     kind_counts: Dict[str, int] = {}
     for scene in spec.get("scenes") or []:
@@ -269,6 +270,9 @@ def _audit_design_repetition(spec: Dict[str, Any]) -> List[Dict[str, str]]:
             kind_counts[k] = kind_counts.get(k, 0) + 1
     issues = []
     for k, cnt in kind_counts.items():
+        # maps-only is a deliberate policy: a map in every scene is the point, not repetition
+        if MAPS_ONLY and k == "map":
+            continue
         if cnt > MAX_REPEAT and k not in ("text", "caption", "text_reveal"):
             issues.append({
                 "type": "design_repetition",
@@ -279,6 +283,10 @@ def _audit_design_repetition(spec: Dict[str, Any]) -> List[Dict[str, str]]:
 
 
 _NUM_RE = re.compile(r"\d[\d,.٫٬]*\d|\d")
+_CSS_NOISE_RE = re.compile(
+    r"\b[a-z-]*gradient\([^)]*\)|\b(?:rgba?|hsla?)\([^)]*\)|#[0-9a-fA-F]{3,8}\b",
+    re.IGNORECASE,
+)
 _DENY_KEYS = {"img", "query", "alt_queries", "must_show", "avoid", "tsx_id", "kind", "camera", "slot", "narration",
               "role", "cues", "concept", "scene_spec", "id", "layout", "view", "words", "entity_iso3"}
 _TSX_TEXT_RE = re.compile(
@@ -291,7 +299,9 @@ _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,")
 
 def _norm_nums(text: str, min_digits: int = 2) -> set:
     out = set()
-    for m in _NUM_RE.findall(str(text).translate(_AR_DIGITS)):
+    # colours and gradients are style, not on-screen claims: '#060d1f' / 'rgba(15, 29, 64, .9)' are not numbers
+    clean = _CSS_NOISE_RE.sub(" ", str(text))
+    for m in _NUM_RE.findall(clean.translate(_AR_DIGITS)):
         n = re.sub(r"[,.]", "", m)
         if len(n) >= min_digits:
             out.add(n)

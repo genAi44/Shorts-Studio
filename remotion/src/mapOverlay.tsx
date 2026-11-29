@@ -216,6 +216,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   const slideOffsetX = 0;
   const slideOffsetY = (1 - enterSpring) * 44;
 
+  const OCEAN: [number, number, number] = [6, 12, 27]; // deep navy: max contrast for the accent-coloured country on every palette
   const accentSolid = rgba(th.p.accent, 1);
   const accent2Solid = rgba(th.p.accent2, 1);
   const accentGlow = rgba(th.p.accent, 0.42);
@@ -321,7 +322,12 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
             ctxPath={ctx_path} countries={countries} waypoints={waypoints} activeIdx={activeIdx}
             prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null}
             main={{tx, ty, z: mainZoom}} lens={useLens ? lensCam : null} lensC={lensC}
-            colors={{accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0', ctxFill: rgba(th.p.text, 0.09), ctxStroke: rgba(th.p.text, 0.34), sea0: rgba(th.st.palette.c2, frameless ? 0.16 : 0.95), sea1: frameless ? rgba(th.st.palette.c2, 0) : th.dark ? '#040914' : rgba(th.st.palette.c2, 1)}}
+            colors={{accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
+              // land that is not the subject reads as slate on the ocean (a dark ctx on a dark sea was invisible)
+              ctxFill: rgba(th.st.palette.c2, 0.22), ctxStroke: rgba(th.st.palette.c2, 0.5),
+              // a deep ocean plate whatever the video's palette: the accent country must never sit on a pastel background
+              sea0: rgba(OCEAN, effectiveMode === 'full-stage' ? 0.94 : 0.96),
+              sea1: rgba(OCEAN, effectiveMode === 'full-stage' ? 0.62 : 0.94)}}
             font={arabicFont} uid="mp"
           />
         </div>

@@ -273,7 +273,8 @@ def test_a_state_that_only_changes_tsx_needs_no_svg_group():
 
 
 def test_a_photo_hero_is_mandatory_when_the_pipeline_found_one():
-    """data.photo (a real cut-out of the director's photo_subject) must be shown with <HeroPhoto>."""
+    """الخرائط فقط: لا صور في الفيديو، فلا يطلب موجّه المصمّم بطلاً مصوّراً (وقصّ الصور يبقى يعمل إن مُرِّر له محلّل)."""
+    from pipeline.config import MAPS_ONLY
     from pipeline.scene_author_prompts import build_prompts
     from pipeline.scene_inputs import attach_photos
     ctxs = {"body1": {"sentence": "لوس أنجلوس ضمت شريطا", "director_decision": [{"kind": "custom_scene", "photo_subject": "Port of Los Angeles cargo ship"}]}}
@@ -281,7 +282,10 @@ def test_a_photo_hero_is_mandatory_when_the_pipeline_found_one():
     copied = attach_photos(ctxs, lambda subj, sentence: (calls.append(subj), {"img": "media/p9.png", "cut": True})[1], "nojob", lambda m: None)
     assert calls == ["Port of Los Angeles cargo ship"] and ctxs["body1"]["photo"]["src"] == "media/p9.png" and copied == []
     system, _ = build_prompts({"id": "body1", "role": "body", "dur": 150, "sentence": "s", "sentences": ["s"], "entities": [], "words": [], "theme": {}})
-    assert "PHOTO HERO" in system and "HeroPhoto" in system
+    if MAPS_ONLY:
+        assert "PHOTO HERO" not in system      # الصور ملغاة: لا بطل مصوّر في الفيديو
+    else:
+        assert "PHOTO HERO" in system and "HeroPhoto" in system
 
 
 def test_photo_subject_is_a_declared_beat_field():
