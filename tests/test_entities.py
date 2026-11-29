@@ -177,3 +177,9 @@ def test_unverified_landmark_is_dropped_not_invented():
     e = {"type": "place", "scale": "landmark", "text": "قلعة", "name_ar": "قلعة", "name_en": "Nowhere Castle", "iso2": "EG", "lat": 30.0, "lon": 31.0}
     assert E.validate_entity(e, "قلعة قديمة") is None      # offline: no dictionary hit and no Nominatim -> model coordinates are NOT trusted
     assert "district" in E.ENTITY_REGISTRY["place"].scales and "landmark" in E.ENTITY_REGISTRY["place"].scales
+
+
+def test_adjective_new_is_not_el_jadida():
+    """"المدن الجديدة" (the new cities) in an Egypt video pinned El Jadida, Morocco."""
+    from pipeline.geo import detect_city_in_text
+    assert detect_city_in_text("الإجابة في المدن الجديدة كالعاصمة الإدارية")[0] != "الجديدة"
