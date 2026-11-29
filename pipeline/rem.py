@@ -188,8 +188,9 @@ def scene_beats(scene, words, dur_frames, geo, hook_first=None, photo=None, degr
         elif b["kind"] == "map_pin":
             # Use scene's visual data (has lat/lon + ISO codes) to build a real GeoJSON view
             vis = scene.get("visual", {})
-            if vis.get("countries") or vis.get("points"):
-                b["view"] = map_view(geo, vis)
+            src = vis if (vis.get("countries") or vis.get("points")) else b  # else the beat's own place (seen: an empty CTA map)
+            if src.get("countries") or src.get("points"):
+                b["view"] = map_view(geo, src)
         if visual_mode in _cinematic_modes and b["kind"] not in _cinematic_modes and b.get("kind") != "custom_scene":
             b = dict(b)
             b["kind"] = "custom_scene"

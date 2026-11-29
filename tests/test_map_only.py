@@ -31,3 +31,15 @@ def test_merged_map_scene_is_not_padded_with_drawings(monkeypatch):
              "beats": [{"kind": "map", "countries": ["EGY"], "highlight": ["EGY"]}]}
     kinds = [b["kind"] for b in beats_for_scene(scene, get_geo())]
     assert len(kinds) >= 2 and set(kinds) == {"map"}, kinds
+
+
+def test_map_pin_without_scene_visual_still_gets_a_map_view():
+    """CTA with a text fallback visual: its map_pin beats rendered an empty frame for 3 s."""
+    from pipeline import rem
+    from pipeline.geo import get_geo
+    scene = {"id": "cta", "role": "cta", "narration": "هل تنجح العاصمة الإدارية في مصر؟", "visual": {"type": "text", "text": "سؤال"},
+             "beats": [{"kind": "map_pin", "countries": ["EGY"], "highlight": ["EGY"],
+                        "points": [{"name": "العاصمة الإدارية", "x": 540, "y": 870}]}]}
+    words = [{"t": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate(scene["narration"].split())]
+    beats = rem.scene_beats(scene, words, 90, get_geo())
+    assert beats and all(b.get("view") for b in beats if b["kind"] == "map_pin")
