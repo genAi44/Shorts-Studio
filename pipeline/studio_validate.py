@@ -7,7 +7,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from .config import FPS, cfg, record_fallback
+from .config import FPS, cfg, map_only, record_fallback
 
 from .studio import DEVICES, DEVICE_BUDGET, MAX_SAME_DEVICE, MAX_SAME_ICON, MECHANISMS, REPEATABLE  # noqa: E402
 
@@ -185,7 +185,7 @@ def validate_shot(shot: Any, ctx: Dict[str, Any], prev: Optional[Dict[str, Any]]
     if dev not in DEVICES:
         return [f"device must be one of {', '.join(DEVICES)}"]
     has_map = bool(ctx.get("map_overlay"))
-    if has_map and dev != "map" and not ctx.get("map_seen"):
+    if has_map and dev != "map" and (map_only() or not ctx.get("map_seen")):
         errs.append("this scene has a map (its places must be shown): device must be 'map'")
     if dev == "map" and not has_map:
         errs.append("device 'map' is only for scenes that have a map")
@@ -387,3 +387,10 @@ def _mech_errors(dev: str, m: Dict[str, Any], ctx: Dict[str, Any], need_at) -> L
         if len(vals) == 2 and None not in vals and min(vals) > 0 and max(vals) / min(vals) > 30:
             e.append("tally: the two values differ more than 30x (one side would be a single icon): use shrink or number")
     return e
+
+
+def map_places(ov: Any) -> frozenset:
+    """The places a map overlay shows (Arabic names of its waypoints)."""
+    if not isinstance(ov, dict):
+        return frozenset()
+    return frozenset(str(w.get("name_ar") or w.get("name_en") or "") for w in ov.get("waypoints") or [] if isinstance(w, dict)) - {""}

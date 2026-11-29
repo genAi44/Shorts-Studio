@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .config import FPS, cfg, record_fallback
+from .config import FPS, cfg, map_only, record_fallback
 
 COMPILER_VERSION = 5
 CAMERA_PUSH = 1.06  # protocol 5.5: push-in 100 % -> 106 % across a scene
@@ -269,13 +269,6 @@ def _design_valid(ctx, tscene, ds, prev, used, ask, extra_errors=None, last=None
     return None, errs, tries
 
 
-def map_places(ov: Any) -> frozenset:
-    """The places a map overlay shows (Arabic names of its waypoints)."""
-    if not isinstance(ov, dict):
-        return frozenset()
-    return frozenset(str(w.get("name_ar") or w.get("name_en") or "") for w in ov.get("waypoints") or [] if isinstance(w, dict)) - {""}
-
-
 def story_for(ctxs: List[Dict[str, Any]], t: Optional[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """What each scene's illustrator must know beyond its own sentence: the earlier sentences (a bare number gets its
     direction from the story: '33 m by 2050' in a drying sea is a drop), the video message, the scene's intent."""
@@ -389,7 +382,7 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
     seen_places: set = set()
     for c in ctxs:  # the same places on a map twice is a repeat: the second scene may explain instead of re-showing
         pl = map_places(c.get("map_overlay"))
-        c["map_seen"] = bool(pl) and pl <= seen_places
+        c["map_seen"] = bool(pl) and pl <= seen_places and not map_only()  # map videos: a map scene stays a map
         seen_places |= pl
 
     shots: Dict[str, Dict[str, Any]] = {}
@@ -397,6 +390,9 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
     prev = None
     stories = story_for(ctxs, t)
     for ctx, tscene in zip(ctxs, t["scenes"]):  # sequential: each scene sees the previous shot (continuity)
+        if map_only() and not ctx.get("map_overlay"):  # no place in the sentence: keep the director's native map beats
+            log(f"studio: {ctx['id']} -> keeps its map beats (map-only, no map overlay)")
+            continue
         shot, errs, tries = _design_valid(ctx, tscene, ds, prev, used, ask, story=stories[ctx["id"]])
         rec = {"tries": tries, "errors": errs, "status": "designed" if shot else "invalid", "shot": shot}
         bible["shots"][ctx["id"]] = rec
@@ -409,7 +405,7 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
     by_id = {c["id"]: c for c in ctxs}
     accepted: Dict[str, str] = {}
     illustrated: Dict[str, str] = {}
-    if gates and cfg("STUDIO_ILLUSTRATE", "1") == "1":  # bespoke drawings first; the compiled devices are the fallback
+    if gates and cfg("STUDIO_ILLUSTRATE", "1") == "1" and not map_only():  # drawings would replace the maps  # bespoke drawings first; the compiled devices are the fallback
         illustrated = illustrate_all(ctxs, shots, ds, spec["style"], job, scenes_dir, bible, log, write=illustrate_write, treatment_=t)
         accepted.update(illustrated)
     pending = {sid: s for sid, s in shots.items() if sid not in illustrated}
@@ -496,5 +492,5 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
     return spec
 
 # split modules (imported last: they read this module's constants)
-from .studio_validate import ITEM_LIMITS, _AR_DIGITS, _AR_PUNCT, _DECIMAL, _DIGITS, _DUALS, _HUNDREDS, _PERCENT, _PUNCT, _SCALES, _TASHKEEL, _TENS, _UNITS, _complement, _icon_names, _mech_errors, _num, _num_token, _nwords, _spoken, count_use, find_word, icon_ok, norm_word, number_ok, shot_icons, validate_shot, word_numbers  # noqa: E402,F401
+from .studio_validate import ITEM_LIMITS, map_places, _AR_DIGITS, _AR_PUNCT, _DECIMAL, _DIGITS, _DUALS, _HUNDREDS, _PERCENT, _PUNCT, _SCALES, _TASHKEEL, _TENS, _UNITS, _complement, _icon_names, _mech_errors, _num, _num_token, _nwords, _spoken, count_use, find_word, icon_ok, norm_word, number_ok, shot_icons, validate_shot, word_numbers  # noqa: E402,F401
 from .studio_compile import HEADER, HERO_CAP, HERO_ICON, SIDE, _CAP, _at, _counter, _js, _keyline, _label_line, _unit_label, compile_shot  # noqa: E402,F401

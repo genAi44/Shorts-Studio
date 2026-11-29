@@ -1,8 +1,10 @@
 """Studio mode: the shot validator enforces the rules before any code, transitions follow the story links, the compiler
 times slots from the anchor words, and the orchestration falls back loudly (no LLM, no render: gates=False)."""
 import json
+import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from pipeline import studio
@@ -99,6 +101,7 @@ class TestPhase2(unittest.TestCase):
         w = [{"t": x, "s": round(0.4 * i, 2), "e": round(0.4 * i + 0.3, 2)} for i, x in enumerate(text.split())]
         return dict(CTX, sentence=text, sentences=[text], entities=[], words=w, **kw)
 
+    @mock.patch.dict(os.environ, {"MAP_ONLY": "0"})
     def test_repeated_map_may_be_explained_by_a_mechanism(self):
         text = "قُطع ثلاثة وتسعون بالمئة من شريان حياته"
         shot = {"device": "flow", "keyword": "شريان مقطوع", "behavior": "split",
@@ -177,6 +180,7 @@ class TestDirection(unittest.TestCase):
 
 
 class TestOrchestration(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"MAP_ONLY": "0"})
     def test_invalid_designs_fall_back_and_bible_is_written(self):
         scenes = [{"id": "hook", "role": "hook", "dur": 150, "words": WORDS, "entity_plan": [], "map_overlay": None, "beats": [{"kind": "x"}]},
                   {"id": "body1", "role": "body", "dur": 150, "words": WORDS, "entity_plan": [], "map_overlay": None, "beats": [{"kind": "y"}]}]
@@ -202,6 +206,34 @@ class TestOrchestration(unittest.TestCase):
         self.assertEqual(out["scenes"][1]["transition"]["type"], "flip")  # contrast link
         self.assertEqual(seen[0], [])            # the designer sees the story so far (direction comes from it)
         self.assertEqual(seen[-1], [TEXT])
+
+
+
+@mock.patch.dict(os.environ, {"MAP_ONLY": "1"})
+class TestMapOnly(unittest.TestCase):
+    """Map videos: studio may not turn a map scene into a statement/versus (seen on an Egypt video: 4 of 8 scenes)."""
+
+    def test_a_seen_map_must_stay_a_map(self):
+        ctx = dict(CTX, map_overlay={"waypoints": [{"name_ar": "مصر"}]}, map_seen=True)
+        errs = studio.validate_shot({"device": "statement", "keyword": "سقوط", "hero_icon": "lucide:landmark"}, ctx, None, {})
+        self.assertTrue(any("must be 'map'" in e for e in errs))
+
+    def test_scene_without_overlay_keeps_its_map_beats(self):
+        beats = [{"kind": "map", "countries": ["EGY"]}]
+        spec = {"style": STYLE, "scenes": [{"id": "hook", "role": "hook", "dur": 150, "words": WORDS, "entity_plan": [],
+                                            "map_overlay": None, "beats": beats}]}
+        asked = []
+
+        def ask(system, user, temperature):
+            if "creative director" in system:
+                return {"world": "أطلس", "scenes": [{"id": "hook", "function": "question", "link": "continue"}]}
+            asked.append(user)
+            return {"device": "statement"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = studio.direct_spec(spec, {"title": "t"}, tmp, log=lambda *_: None, ask=ask, gates=False)
+        self.assertEqual(out["scenes"][0]["beats"], beats)
+        self.assertEqual(asked, [])  # no shot was designed for it
 
 
 if __name__ == "__main__":
