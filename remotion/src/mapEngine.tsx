@@ -58,8 +58,9 @@ const Defs: React.FC<{uid: string; c: Colors; seed: number}> = ({uid, c, seed}) 
       <stop offset="100%" stopColor={c.sea1} />
     </radialGradient>
     <linearGradient id={`${uid}land`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor={c.accent} stopOpacity={0.62} />
-      <stop offset="100%" stopColor={c.accent2} stopOpacity={0.3} />
+      {/* near-solid: a 0.6-opacity accent over the ocean washed out into a pale block */}
+      <stop offset="0%" stopColor={c.accent} stopOpacity={0.95} />
+      <stop offset="100%" stopColor={c.accent2} stopOpacity={0.8} />
     </linearGradient>
     <radialGradient id={`${uid}halo`} cx="50%" cy="50%" r="50%">
       <stop offset="0%" stopColor={c.accent} stopOpacity={0.55} />

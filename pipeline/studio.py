@@ -54,7 +54,7 @@ TREATMENT_SYSTEM = """You are the creative director of an Arabic educational Sho
 Before anyone designs a frame, you decide what the video MEANS and how it is told visually. Make decisions, not
 suggestions. Do not choose colours or fonts (the art director owns those).
 
-For the whole video: the one-sentence message, ONE visual world that every scene lives in (e.g. "an atlas being drawn
+For the whole video: the one-sentence message, ONE visual world that every scene belongs to (e.g. "an atlas being drawn
 in front of us", "a ledger filling up", "a museum label wall") and its recurring motif, the scene of the climax
 (strongest contrast) and the one breathing scene before it.
 Also the CORE VISUAL METAPHOR: the one physical thing the explanation is drawn with (the sea whose level drops, the
@@ -63,6 +63,10 @@ scenes read as one story (Arabic nouns).
 For every scene: its intent (what the viewer must understand or feel), its rhetorical function
 (claim | contrast | quantity | sequence | cause | place | person | question), its energy 1-5 (hook high, build rising,
 breath low, climax 5) and how it links to the PREVIOUS scene (continue | contrast | deeper | next_step).
+
+The visual world is a story rule, NOT a repeated template. Do not prescribe one background colour, accent, lighting,
+camera angle, or composition for every scene. Continuity comes from the metaphor and recurring objects; neighbouring
+scenes must express it through different hero objects and spatial compositions.
 
 Return JSON only:
 {"message":"...","world":"...","motif":"...","core_metaphor":"...","objects":["..."],"climax":"scene id","breath":"scene id",
@@ -191,7 +195,9 @@ TIMING: every slot that appears has "at": a word copied EXACTLY from the scene's
 ICONS: ONLY names from "available_icons" in the brief (any other name renders as a star).
 Choose icons whose meaning matches (never a lightbulb for heritage, a star for corruption, a rising chart for a decline).
 NUMBERS: only numbers that are spoken in the sentence or listed in its entities; "year": true for a year.
-CONTINUITY: one visual world for the whole video; every device at most ONCE per video (map unlimited, statement and
+CONTINUITY: one narrative visual world for the whole video, carried by the metaphor / recurring objects rather than a
+repeated background, colour, camera framing, or layout. Make this shot's hero object and spatial composition visibly
+different from the previous shot. Every device at most ONCE per video (map unlimited, statement and
 each mechanism twice, never twice in a row):
 see devices_used_so_far. Every on-screen line says something different (a tail never repeats an item).
 
@@ -297,9 +303,14 @@ def illustrate_all(ctxs, shots, ds, style, job: Path, scenes_dir: Path, bible: D
         hit = sa.CACHE_DIR / f"{names[sid]}.tsx"
         if hit.exists():
             shutil.copyfile(hit, scenes_dir / f"{names[sid]}.tsx")
-            accepted[sid] = names[sid]
-            bible["shots"].setdefault(sid, {})["illustration"] = {"status": "cache"}
-            todo.pop(sid)
+            gsap_errors = sa.gsap_timeline_requirements((scenes_dir / f"{names[sid]}.tsx").read_text(encoding="utf-8"))
+            if gsap_errors:
+                (scenes_dir / f"{names[sid]}.tsx").unlink(missing_ok=True)
+                bible["shots"].setdefault(sid, {})["illustration"] = {"status": "cache_rejected", "problems": gsap_errors}
+            else:
+                accepted[sid] = names[sid]
+                bible["shots"].setdefault(sid, {})["illustration"] = {"status": "cache"}
+                todo.pop(sid)
     codes: Dict[str, str] = {}
     problems: Dict[str, List[str]] = {}
     for rnd in range(MAX_REPAIRS + 1):
@@ -322,6 +333,8 @@ def illustrate_all(ctxs, shots, ds, style, job: Path, scenes_dir: Path, bible: D
             path = scenes_dir / f"{names[sid]}.tsx"
             path.write_text(il.scene_code(hero, shots.get(sid), todo[sid], ds), encoding="utf-8")
             errs = sa.static_check(path)
+            if not errs:
+                errs = sa.gsap_timeline_requirements(path.read_text(encoding="utf-8"))
             if errs:
                 now[sid] = [f"the code failed the type/safety check: {e}" for e in errs[:5]]
                 continue
@@ -410,15 +423,22 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
             hit = sa.CACHE_DIR / f"{nm}.tsx"
             if hit.exists():
                 shutil.copyfile(hit, path)
-                accepted[sid] = nm
-                bible["shots"][sid]["status"] = "cache"
-                continue
+                gsap_errors = sa.gsap_timeline_requirements(path.read_text(encoding="utf-8"))
+                if gsap_errors:
+                    path.unlink(missing_ok=True)
+                    bible["shots"][sid].setdefault("cache_problems", []).append(gsap_errors)
+                else:
+                    accepted[sid] = nm
+                    bible["shots"][sid]["status"] = "cache"
+                    continue
             path.write_text(compile_shot(pending[sid], by_id[sid], ds), encoding="utf-8")
             todo[sid] = nm
         problems: Dict[str, List[str]] = {}
         if gates and todo:
             for sid, nm in todo.items():
                 errs = sa.static_check(scenes_dir / f"{nm}.tsx")
+                if not errs:
+                    errs = sa.gsap_timeline_requirements((scenes_dir / f"{nm}.tsx").read_text(encoding="utf-8"))
                 if errs:
                     problems[sid] = [f"compiled code failed the static check (engineer bug): {e}" for e in errs[:3]]
             ready = {nm: {"ctx": dict(by_id[sid], hero_min_w=HERO_MIN_W)} for sid, nm in todo.items() if sid not in problems}

@@ -15,11 +15,11 @@ from typing import Any, Dict, List, Optional
 
 from .config import FPS
 
-ILLUSTRATOR_VERSION = 4
+ILLUSTRATOR_VERSION = 5
 STAGE = {"x": 80, "y": 570, "w": 920, "h": 800}  # the drawing's box on the 1080x1920 canvas (under the key line)
 HERO_MIN_INK = 0.012  # strong-gradient share inside the box at mid / late scene (an empty or washed-out drawing fails)
 HERO_MIN_SIDE = 600  # px: the longest side of what is drawn ([data-hero-ink] bounds) at mid-scene
-KIT_NAMES = "AbsoluteFill, interpolate, useKit, useSpr, useProgress, useIdle, clamp01, ease"
+KIT_NAMES = "AbsoluteFill, interpolate, useKit, useSpr, useProgress, useIdle, clamp01, ease, ThreeOrb"
 
 SYSTEM = """You are an elite motion-graphics illustrator for Arabic educational Shorts (vertical 1080x1920). For ONE
 scene you draw the hero illustration as SVG inside a Remotion React component. The picture must EXPLAIN the sentence.
@@ -76,7 +76,7 @@ under 220 lines.""".replace("{KIT}", KIT_NAMES)
 
 HEADER = f"""import React from 'react';
 import {{AbsoluteFill}} from 'remotion';
-import {{Abs, KeyLine, LAYOUT, Ribbon, SceneProps, interpolate, useIdle, useKit, useSpr, useProgress, clamp01, ease}} from '../kit';
+import {{Abs, Interactive, KeyLine, LAYOUT, Ribbon, SceneProps, ThreeOrb, interpolate, useGsapTimeline, useIdle, useKit, useSpr, useProgress, clamp01, ease}} from '../kit';
 """
 
 
@@ -155,17 +155,25 @@ export default function Scene({{dur, data}}: SceneProps) {{
   const k = useKit();
   const cam = interpolate(k.frame, [0, Math.max(1, dur)], [1, {CAMERA_PUSH}], {{extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}});
   const bob = useIdle({CAMERA_BOB}, 4.5, 0);
+  const scope = useGsapTimeline<HTMLDivElement>(({{timeline: tl, selector: q}}) => {{
+    tl.addLabel('intro', 0);
+    tl.fromTo(q('.illustrated-shot-content'), {{opacity: 0, y: 56, scale: 0.96}}, {{opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out'}}, 'intro');
+    tl.addLabel('emphasis', 0.7);
+    tl.to(q('.illustrated-shot-content'), {{x: 12, duration: 0.72, ease: 'sine.inOut'}}, 'emphasis');
+  }});
   return (
     <AbsoluteFill>
 {ribbon}
-      <AbsoluteFill style={{{{transform: `translateY(${{bob}}px) scale(${{cam}})`, transformOrigin: '50% 45%'}}}}>
+      <Interactive.Div name="Illustrated scene content" ref={{scope}} style={{{{position: 'absolute', inset: 0}}}}>
+      <div className="illustrated-shot-content" style={{{{position: 'absolute', inset: 0, transform: `translateY(${{bob}}px) scale(${{cam}})`, transformOrigin: '50% 45%'}}}}>
 {kl}
       <Abs x={{{STAGE['x']}}} y={{{STAGE['y']}}} w={{{STAGE['w']}}} h={{{STAGE['h']}}}>
         <svg data-hero="illustration" width={{{STAGE['w']}}} height={{{STAGE['h']}}} viewBox="0 0 {STAGE['w']} {STAGE['h']}" style={{{{overflow: 'visible'}}}}>
           <g data-hero-ink="1"><Hero dur={{dur}} /></g>
         </svg>
       </Abs>
-      </AbsoluteFill>
+      </div>
+      </Interactive.Div>
     </AbsoluteFill>
   );
 }}

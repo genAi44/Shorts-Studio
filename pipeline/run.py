@@ -125,7 +125,7 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
     info = [{"id": p["sc"]["id"], "dur": round(p["dur"], 2)} for p in plan]
 
     if engine == "remotion":
-        use_photos = media.enabled() if photos is None else bool(photos)
+        use_photos = media.enabled() if photos is None else (bool(photos) and media.enabled())
         m = media.Media(os.path.join(job_dir, "public", "media"), log) if use_photos else None
         if m:
             log("البحث عن صور مرخّصة لكل جملة…")

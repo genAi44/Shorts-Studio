@@ -1,7 +1,10 @@
 """What the designer receives from upstream: the director's binding decision, and whether a scene keeps a native visual."""
+import re
 import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+
+from .config import MAPS_ONLY
 
 
 def director_decision(scene: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -9,7 +12,9 @@ def director_decision(scene: Dict[str, Any]) -> List[Dict[str, Any]]:
     out = []
     for b in scene.get("beats") or []:
         if isinstance(b, dict) and (b.get("concept") or b.get("title") or b.get("photo_subject")):
-            out.append({k: b[k] for k in ("kind", "title", "concept", "camera", "photo_subject") if b.get(k)})
+            keys = (("kind", "title", "concept", "camera") if MAPS_ONLY
+                    else ("kind", "title", "concept", "camera", "photo_subject"))
+            out.append({k: b[k] for k in keys if b.get(k)})
     return out
 
 
@@ -32,7 +37,7 @@ def attach_photos(ctxs: Dict[str, Dict[str, Any]], photo: Optional[Callable[[str
     remotion/public so the sandbox render (the 3-frame gate) sees it. Returns the copied files (removed after authoring)."""
     from .scene_author import REMOTION
     copied: List[Path] = []
-    if photo is None:
+    if photo is None:  # بلا محلّل صور (الصور ملغاة في run.py) لا قصّ صور في المشاهد المرسومة
         return copied
     for sid, ctx in ctxs.items():
         subj = next((d.get("photo_subject") for d in ctx.get("director_decision") or [] if d.get("photo_subject")), "")
@@ -71,7 +76,7 @@ PHOTO HERO (when data.photo exists): the scene is built around a REAL photo of d
 GSAP_RULES = """
 
 TSX + HTML + CSS + GSAP (MANDATORY - the gate rejects a scene without useGsapTimeline): the scene file is TSX. Use the kit components for what they do best
-(HeroPhoto, MapLayer, ArText for EVERY Arabic string, Counter, HeroSvg, Icon) and build everything else as your own HTML / SVG elements
+(HeroPhoto, MapLayer, ArText for EVERY Arabic string, Counter, HeroSvg, Icon, ThreeOrb for a spatial 3D metaphor) and build everything else as your own HTML / SVG elements
 with CSS, animated by ONE GSAP timeline:
   import {useGsapTimeline, ...} from '../kit';
   const scope = useGsapTimeline<HTMLDivElement>(({timeline: tl, selector: q}) => {
@@ -93,17 +98,42 @@ with CSS, animated by ONE GSAP timeline:
     show the viewer?" and delete it if the answer is "nothing".
   - FILL THE STAGE: compose over the whole beat zone (y 280..1380, x 90..990) and keep it filled until the scene ends - key line at the
     top, the hero big in the middle, supporting elements in the lower band. No empty band taller than ~250 px.
+
+GSAP SKILL CONTRACT (installed from greensock/gsap-skills; follow this for every scene):
+  - Build one scoped timeline. Give it readable labels for major narrative beats (`tl.addLabel('reveal', wordTime)`) and use
+    the position parameter / labels to sequence or overlap tweens; do not stack independent delayed animations.
+  - Prefer transform-only properties (`x`, `y`, `scale`, `rotation`) and `opacity`. Never animate `top`, `left`, `width`,
+    `height`, margins, or padding to create movement. Never add `willChange` (the scene gate rejects it as a CSS-hint: transforms are already composited).
+  - Use `stagger` for a group that enters with the same action instead of a separate tween for every item. Keep selectors inside
+    the supplied `ref={scope}` only; `useGsapTimeline` provides lifecycle-safe cleanup for Remotion's deterministic rendering.
+  - Every timeline must contain at least two meaningful tweens: an entrance and one story-driven change/reveal. The second tween
+    must be tied to a quoted narration word or a named label. Use no scroll plugins, event listeners, callbacks, random values,
+    browser clocks, or playback controls (`play`, `restart`, `reverse`, `ticker`) in a rendered video scene.
 """
 
 
 def scene_requirements(code: str, ctx: Dict[str, Any]) -> List[str]:
     """What every authored scene must contain: its own elements animated by ONE GSAP timeline (useGsapTimeline), and the real
     photo when the pipeline found one (HeroPhoto)."""
+    gsap_errors = gsap_timeline_requirements(code)
+    if gsap_errors:
+        return gsap_errors
+    if ctx.get("photo") and "HeroPhoto" not in code:
+        return [f"data.photo is ready (a real photo of '{ctx['photo']['subject']}'): the scene must show it with <HeroPhoto data={{data}} "
+                "x=.. y=.. w=.. h=.. /> (import it from '../kit'), big (w >= 600), and build the explanation around it"]
+    return []
+
+
+def gsap_timeline_requirements(code: str) -> List[str]:
+    """Require a real deterministic GSAP timeline, not merely an unused import."""
     if "useGsapTimeline" not in code:
         return ["the scene's own elements must be animated with ONE GSAP timeline: const scope = useGsapTimeline<HTMLDivElement>"
                 "(({timeline: tl, selector: q}) => { tl.from(q('.x'), {...}, 0.4); ... }) on the root div (import it from '../kit'); "
                 "positions in seconds synced to the word timings - rich motion: paths drawing, objects travelling, staggered groups"]
-    if ctx.get("photo") and "HeroPhoto" not in code:
-        return [f"data.photo is ready (a real photo of '{ctx['photo']['subject']}'): the scene must show it with <HeroPhoto data={{data}} "
-                "x=.. y=.. w=.. h=.. /> (import it from '../kit'), big (w >= 600), and build the explanation around it"]
+    if not re.search(r"useGsapTimeline(?:<[^>]+>)?\s*\(\s*\(\s*\{\s*timeline\s*:\s*tl", code):
+        return ["GSAP must create one timeline with useGsapTimeline(({timeline: tl, selector: q}) => ...) instead of only importing the hook"]
+    if not re.search(r"\btl\.(?:from|fromTo|to)\s*\(", code):
+        return ["the GSAP timeline has no tween: add a meaningful tl.from(), tl.fromTo(), or tl.to() tied to the scene's story"]
+    if not re.search(r"ref\s*=\s*\{\s*scope\s*\}", code):
+        return ["attach the GSAP scope to the scene's HTML root with ref={scope} so the timeline can animate its own elements"]
     return []

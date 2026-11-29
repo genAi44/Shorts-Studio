@@ -21,6 +21,7 @@ export const CommonBeatFieldsSchema = z.object({
   narration_cues: z.array(z.any()).optional(),
   tsx_id: z.string().optional(),
   concept: z.string().optional(),
+  photo_subject: z.string().optional(),
   narration: z.string().optional(),
   video_title: z.string().optional(),
   facts_summary: z.string().optional(),

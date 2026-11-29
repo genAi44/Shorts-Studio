@@ -4,14 +4,18 @@ from .geo import ISO3_TO_COUNTRY_EN, detect_city_in_text
 from . import areamap
 import copy
 import re
-from .config import map_only, record_fallback
-from .direct import BEAT_RULES, CAMERAS, _number_in_text, _words, detect_photo_beat, fallback_beat, guard_beat, normalize_beat, sentences, validate_beat  # noqa: E402
+from .config import MAPS_ONLY, map_only, record_fallback
+from .direct import BEAT_RULES, CAMERAS, _number_in_text, _words, detect_photo_beat, fallback_beat, guard_beat, normalize_beat, photo_to_text, sentences, validate_beat  # noqa: E402
 
 
 MAX_CUSTOM_RUN = 2  # protocol 5.2: never more than ~3 near-equal scenes in a row; photo/map/area_map render natively
 
 
 MAX_MAPS = 2  # a map is the place's establishing shot: twice per video at most (seen: 7 of 8 scenes the same Los Angeles map)
+
+# خرائط فقط (config.MAPS_ONLY): الخريطة هي أساس الفيديو، فالمشاهد المتتالية للخريطة مسموحة بشرط تغيير المشهد
+MAPS_ONLY_MAX_MAP_RUN = 4
+MAPS_ONLY_MAX_MAPS = 7
 
 
 def _scene_kind(beats: Any) -> str:
@@ -21,9 +25,13 @@ def _scene_kind(beats: Any) -> str:
     return "map" if any(k in ("map", "map_pin", "area_map") for k in kinds) else ("custom_scene" if all(k == "custom_scene" for k in kinds) else kinds[0])
 
 
-def variety_reasons(got: Dict[str, Any], scene_ids: List[str]) -> List[str]:
+def variety_reasons(got: Dict[str, Any], scene_ids: List[str], photos_allowed: Optional[bool] = None) -> List[str]:
     """Runs of more than MAX_CUSTOM_RUN consecutive scenes of the SAME kind (all drawn, all maps, all photos...), and more
-    than MAX_MAPS map scenes in the video. Both read as one template repeated."""
+    than MAX_MAPS map scenes in the video. Both read as one template repeated.
+    In maps-only mode maps are the backbone: a longer map run is the point, so only a repeated view is rejected and the
+    hints ask for another map view instead of a photo."""
+    if photos_allowed is None:
+        photos_allowed = not MAPS_ONLY
     out: List[str] = []
     if map_only():  # map videos: every scene is a map by design
         return out
@@ -32,14 +40,24 @@ def variety_reasons(got: Dict[str, Any], scene_ids: List[str]) -> List[str]:
     for i, (sid, k) in enumerate(kinds):
         run = run + [sid] if run and k and k == kinds[i - 1][1] else ([sid] if k else [])
         nxt = kinds[i + 1][1] if i + 1 < len(kinds) else None
-        if len(run) > MAX_CUSTOM_RUN and nxt != k:
-            hint = ("turn the ones that name a real place, landmark, person or event into kind photo or map" if k == "custom_scene"
-                    else "vary them: a photo of the subject, a drawn custom_scene of the mechanism, a stat or a timeline")
-            out.append(f"{', '.join(run)}: {len(run)} consecutive scenes are all {k} (max {MAX_CUSTOM_RUN}): {hint}")
+        limit = MAX_CUSTOM_RUN if (photos_allowed or k != "map") else MAPS_ONLY_MAX_MAP_RUN
+        if len(run) > limit and nxt != k:
+            if not photos_allowed and k == "map":
+                hint = "keep the maps (they are the backbone) but change each view: another country, other points, another zoom or camera"
+            elif not photos_allowed:
+                hint = "turn the ones that name a real place into kind map or area_map, and vary the rest with stat, timeline, line_chart or a drawn custom_scene"
+            elif k == "custom_scene":
+                hint = "turn the ones that name a real place, landmark, person or event into kind photo or map"
+            else:
+                hint = "vary them: a photo of the subject, a drawn custom_scene of the mechanism, a stat or a timeline"
+            out.append(f"{', '.join(run)}: {len(run)} consecutive scenes are all {k} (max {limit}): {hint}")
     maps = [sid for sid, k in kinds if k == "map"]
-    if len(maps) > MAX_MAPS:
-        out.append(f"{', '.join(maps)}: {len(maps)} map scenes (max {MAX_MAPS} per video): keep the map where the place is introduced "
-                   "and where its borders matter; show the other scenes as photos or drawn custom_scenes")
+    max_maps = MAX_MAPS if photos_allowed else MAPS_ONLY_MAX_MAPS
+    if len(maps) > max_maps:
+        tail = ("keep the map where the place is introduced and where its borders matter; show the other scenes as drawn custom_scenes"
+                if photos_allowed else
+                "maps are the backbone, but each one must show a different place or view: fold the repeats into the strongest map")
+        out.append(f"{', '.join(maps)}: {len(maps)} map scenes (max {max_maps} per video): {tail}")
     return out
 
 
@@ -223,6 +241,33 @@ def _enrich_hook_map(s, scenes_of):
                     hb["points"] = all_pts[:6]
 
 
+def _maps_first_pass(targets):
+    """Phase of `apply_beats`: خرائط أوّلاً — كل مقطع "photo" يصبح خريطة المكان المذكور في جملته،
+    وإن لم يُذكر مكان يصبح مشهداً مرسوماً. لا صور فوتوغرافية في هذا المشروع."""
+    if not MAPS_ONLY:
+        return
+    from . import maps_first
+    for t in targets:
+        beats = t.get("beats")
+        if not isinstance(beats, list):
+            continue
+        for i, b in enumerate(beats):
+            if not isinstance(b, dict) or b.get("kind") != "photo":
+                continue
+            sentence = b.get("narration") or t.get("narration") or ""
+            nb = maps_first.map_beat_for(sentence, b, b.get("title") or "")
+            if nb is None:
+                nb = photo_to_text(b, sentence)
+                if b.get("title") and not nb.get("title"):
+                    nb["title"] = b["title"]
+            if b.get("concept") and not nb.get("concept"):
+                nb["concept"] = b["concept"]
+            for k in ("narration", "role"):
+                if b.get(k):
+                    nb[k] = b[k]
+            beats[i] = nb
+
+
 def apply_beats(script, result, geo=None, llm_retry_fn: Optional[Callable[[List[str]], dict]] = None):
 
     """يدمج ناتج المخرج في السكربت بعد فحصه عبر BEAT_RULES (مع إعادة محاولة واحدة كحد أقصى للـ LLM) وتنظيفه."""
@@ -239,6 +284,7 @@ def apply_beats(script, result, geo=None, llm_retry_fn: Optional[Callable[[List[
 
     _merge_visual_plan(geo, result, s, targets)
 
+    _maps_first_pass(targets)
     _enrich_hook_map(s, scenes_of)
     _diversify_beats(s, targets)
     _storyteller_pass(s)

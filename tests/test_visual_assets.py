@@ -20,7 +20,7 @@ class TestVisualAssetsLayer(unittest.TestCase):
         for k in remotion_pkgs:
             v = deps[k]
             self.assertFalse(v.startswith("^") or v.startswith("~"), f"{k} has non-exact version {v}")
-            self.assertEqual(v, "4.0.539", f"{k} must be pinned to 4.0.539, got {v}")
+            self.assertEqual(v, "4.0.547", f"{k} must be pinned to 4.0.547, got {v}")
 
     def test_docs_and_licenses_exist(self):
         self.assertTrue((ROOT / "docs" / "LINKS.md").exists())
