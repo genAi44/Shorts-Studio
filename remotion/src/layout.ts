@@ -57,16 +57,16 @@ export const HUD_MAP_ZONE = {
 
 // Map stage placements (wide card) used when a map is the main subject.
 export const MAP_STAGE_ZONE = {
-  full_top: 200,
+  full_top: 330,
   split_top: 710,
   width: 984,
   full_svg_height: 980,
   bleed_width: 1080,
-  bleed_svg_height: 1000,
-  bleed_head_top: 96,
+  bleed_svg_height: 1060, // 330 + 1060 = 1390: the stage runs to the caption zone (no empty band under the map)
+  bleed_head_top: 30,
   split_head_top: 40,
   split_foot_bottom: 24,
-  bleed_foot_bottom: 110,
+  bleed_foot_bottom: 52,
   split_svg_height: 620,
 } as const;
 

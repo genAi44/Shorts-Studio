@@ -6,7 +6,7 @@ import { BeatView } from './beats';
 import { Background, Deco, Finish, SceneWipe } from './layers';
 import { Captions } from './text';
 import { FONT_FILES, MapLayoutCtx, MotionCtx, ThemeCtx, makeTheme, rgba, useTheme } from './theme';
-import { NoiseShapesLayer, SceneTransitionEffect, pickSceneTransitions } from './transitions';
+import { getTransitionPresentation, linearTiming, NoiseShapesLayer, pickSceneTransitions, TransitionSeries } from './transitions';
 import { SceneVisualsLayer } from './visualLayer';
 import { MapOverlayLayer } from './mapOverlay';
 import { SoundDesignLayer } from './sfx';
@@ -14,10 +14,9 @@ import { LayoutAudit } from './layoutAudit';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, SAFE_TOP, SAFE_BOTTOM, HEADLINE_ZONE, BEAT_ZONE, CAPTION_ZONE, BEAT_LEAD_FRAMES } from './layout';
 import { SceneSpec, Spec } from './types';
 
-const Scene: React.FC<{ scene: SceneSpec; index: number; fallbackTransition?: any }> = ({
+const Scene: React.FC<{ scene: SceneSpec; index: number }> = ({
   scene,
   index,
-  fallbackTransition,
 }) => {
   const th = useTheme();
   const frame = useCurrentFrame();
@@ -34,8 +33,6 @@ const Scene: React.FC<{ scene: SceneSpec; index: number; fallbackTransition?: an
   const suppressCaptions = activeBeatKind === 'bigtext';
   const hasCustomTsx = Boolean(activeBeat?.tsx_id);
   const isLegacyFullMap = !hasCustomTsx && (activeBeatKind === 'map' || activeBeatKind === 'map_pin');
-  const transition = scene.transition ?? fallbackTransition;
-  const dur = Math.max(1, scene.dur);
 
   // دخول وخروج سينمائي ناعم عند حدود المشاهد (بدل القطع الحاد)
   const enterSpr = index === 0 ? 1 : spring({ frame, fps, config: { damping: 16, stiffness: 180, mass: 0.7 } });
@@ -88,7 +85,6 @@ const Scene: React.FC<{ scene: SceneSpec; index: number; fallbackTransition?: an
       {hasMapOverlay && <MapOverlayLayer overlay={scene.map_overlay} mode={mapMode} />}
       {!suppressCaptions && <Captions words={scene.words} />}
       <SceneWipe index={index} />
-      <SceneTransitionEffect transition={transition} index={index} />
     </AbsoluteFill>
   );
 };
@@ -123,11 +119,31 @@ export const Short: React.FC<{ spec?: Spec; audit?: boolean } & Partial<Spec>> =
     <ThemeCtx.Provider value={theme}>
       <AbsoluteFill style={{ direction: 'rtl', width: CANVAS_WIDTH, height: CANVAS_HEIGHT, background: '#050b16' }} data-safe-top={SAFE_TOP} data-safe-bottom={SAFE_BOTTOM} data-headline-top={HEADLINE_ZONE.top} data-beat-top={BEAT_ZONE.top} data-caption-top={CAPTION_ZONE.top}>
         <Background spec={spec} />
-        {spec.scenes.map((sc, i) => (
-          <Sequence key={sc.id} from={sc.from} durationInFrames={sc.dur} name={sc.id}>
-            <Scene scene={sc} index={i} fallbackTransition={transitions[i]} />
-          </Sequence>
-        ))}
+        <TransitionSeries>
+          {spec.scenes.flatMap((sc, i) => {
+            const transition = sc.transition ?? transitions[i + 1];
+            const transitionDuration = i < spec.scenes.length - 1
+              ? Math.max(1, transition?.durationInFrames ?? 14)
+              : 0;
+            const sceneDuration = Math.max(1, sc.dur + transitionDuration);
+            const nodes: React.ReactNode[] = [
+              <TransitionSeries.Sequence key={sc.id} durationInFrames={sceneDuration} name={sc.id}>
+                <Scene scene={sc} index={i} />
+              </TransitionSeries.Sequence>,
+            ];
+            if (i < spec.scenes.length - 1 && transition) {
+              nodes.push(
+                <TransitionSeries.Transition
+                  key={`${sc.id}-transition`}
+                  presentation={getTransitionPresentation(transition, CANVAS_WIDTH, CANVAS_HEIGHT)}
+                  timing={linearTiming({durationInFrames: transitionDuration})}
+                  motionBlur={{shutterAngle: 180, samples: 8}}
+                />,
+              );
+            }
+            return nodes;
+          })}
+        </TransitionSeries>
         {!anyCustomTsx && <Deco total={spec.total} />}
         <TopProgressBar total={spec.total} />
         <Finish />

@@ -48,45 +48,31 @@
   },
   "usedAssets": [
     {
-      "kind": "icon",
-      "id": "lucide:globe",
-      "collection": "lucide",
-      "license": "ISC",
-      "attributionRequired": false
-    },
-    {
       "kind": "flag",
-      "id": "KP",
-      "collection": "flag-icons",
-      "license": "MIT",
-      "attributionRequired": false
-    },
-    {
-      "kind": "flag",
-      "id": "CN",
+      "id": "BO",
       "collection": "flag-icons",
       "license": "MIT",
       "attributionRequired": false
     },
     {
       "kind": "icon",
-      "id": "lucide:help-circle",
-      "collection": "lucide",
-      "license": "ISC",
-      "attributionRequired": false
-    },
-    {
-      "kind": "flag",
-      "id": "SR",
-      "collection": "flag-icons",
+      "id": "ph:mosque",
+      "collection": "ph",
       "license": "MIT",
       "attributionRequired": false
     },
     {
       "kind": "icon",
-      "id": "lucide:landmark",
-      "collection": "lucide",
-      "license": "ISC",
+      "id": "ph:sword",
+      "collection": "ph",
+      "license": "MIT",
+      "attributionRequired": false
+    },
+    {
+      "kind": "icon",
+      "id": "ph:scroll",
+      "collection": "ph",
+      "license": "MIT",
       "attributionRequired": false
     },
     {

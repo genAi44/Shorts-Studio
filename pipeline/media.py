@@ -11,7 +11,7 @@ import requests
 from PIL import Image
 
 from . import direct, llm
-from .config import ROOT, cfg, record_fallback
+from .config import MAPS_ONLY, ROOT, cfg, record_fallback
 
 UA = {"User-Agent": cfg("WIKI_USER_AGENT", "ShortsStudioApp/1.0 (https://github.com/shorts-studio-ai/shorts-studio; contact@shorts-studio-ai.org)")}  # Wikimedia يحجب UA بعنوان example.com
 CACHE = ROOT / "cache"
@@ -25,6 +25,9 @@ MAX_BYTES = 18 * 1024 * 1024
 
 
 def enabled():
+    """الصور الفوتوغرافية ملغاة: الخريطة أساس كل مشهد (config.MAPS_ONLY)."""
+    if MAPS_ONLY:
+        return False
     return cfg("PHOTOS", "1").strip().lower() not in ("0", "false", "no", "off")
 
 

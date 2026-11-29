@@ -10,6 +10,9 @@ SAMPLE = ROOT / "sample" / "demo_bolivia.json"
 
 W, H, FPS = 1080, 1920, 30
 
+# ---------------------------------------------------------------- نمط الإخراج: خرائط فقط
+# الصور الفوتوغرافية ملغاة في هذا المشروع: الخريطة هي أساس كل مشهد.
+# pipeline/maps_first.py يحوّل أي مقطع "photo" إلى خريطة حقيقية للمكان المذكور في جملته.
 
 def _load_env():
     p = ROOT / ".env"
@@ -39,6 +42,9 @@ def flag(key):
 def map_only():
     """Map-video mode (on by default, MAP_ONLY=0 turns it off): every scene of the video is a map."""
     return cfg("MAP_ONLY", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+MAPS_ONLY = map_only()  # import-time copy for modules that read the constant
 
 
 # ------------------------------------------------------------------ Explicit Fallback & Warning Registry
@@ -75,4 +81,3 @@ def record_fallback(reason: str, beat_id: str = "unknown", beat: dict | None = N
     if flag("DEBUG"):
         raise FallbackError(msg)
     return beat
-

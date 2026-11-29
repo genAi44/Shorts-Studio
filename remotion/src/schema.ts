@@ -77,7 +77,16 @@ export type ChartStyle = z.infer<typeof ChartStyleSchema>;
 export const DrawChartSchema = z.object({
   type: z.enum(['bar', 'line', 'pie', 'donut', 'counter', 'progress_ring', 'timeline']),
   data: z.array(ChartDataPointSchema).min(1).max(12),
-  style: ChartStyleSchema.default({}),
+  // Zod 4 requires a complete output value for `.default()`, whereas Zod 3
+  // accepted the partial input `{}`. Keep the public input ergonomic while
+  // preserving all defaults at parse time.
+  style: ChartStyleSchema.default({
+    rtl: true,
+    arabicNumerals: false,
+    donutInnerRadiusRatio: 0.55,
+    width: 900,
+    height: 640,
+  }),
   animation: z.enum(['spring', 'grow', 'draw', 'stagger']).default('spring'),
   durationInFrames: z.number().int().min(15).max(600).default(90),
 });

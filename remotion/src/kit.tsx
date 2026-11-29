@@ -3,15 +3,16 @@
  * besides 'react' and 'remotion'. Documented in docs/SCENE_KIT.md. Everything here is deterministic (frame-driven).
  */
 import React, {CSSProperties} from 'react';
-import {Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Easing, Interactive, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SafeImg} from './SafeImg';
 import {rgba, useTheme} from './theme';
 import {clamp01, enterStyle, Pop, useFont, useIdle, useProgress, useSpring} from './hooks';
 import {BEAT_ZONE, CANVAS_HEIGHT, CANVAS_WIDTH, CAPTION_ZONE, HEADLINE_ZONE, SAFE_BOTTOM, SAFE_TOP} from './layout';
 import {Icon} from './icons';
 import {MapOverlayLayer} from './mapOverlay';
+import {ThreeOrb} from './threeHero';
 
-export {Icon, useSpring as useSpr, enterStyle as enter, useProgress, useIdle, clamp01};
+export {Icon, Interactive, ThreeOrb, useSpring as useSpr, enterStyle as enter, useProgress, useIdle, clamp01};
 // GSAP for the scene's own HTML/SVG: ONE paused timeline, seeked from the Remotion frame (deterministic). Positions in seconds.
 export {useGsapTimeline} from '@remotion/gsap';
 export type {EnterKind, Preset} from './hooks';

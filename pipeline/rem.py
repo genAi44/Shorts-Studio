@@ -11,7 +11,7 @@ import numpy as np
 
 from . import areamap, direct, sfx as _sfx
 from . import icons as _icons
-from .config import ROOT, FPS
+from .config import ROOT, FPS, MAPS_ONLY
 
 REM = ROOT / "remotion"
 OVERLAP = 8  # إطارات تتداخل فيها نهاية مقطع مع بداية التالي
@@ -134,6 +134,9 @@ def scene_beats(scene, words, dur_frames, geo, hook_first=None, photo=None, degr
         orig_spec = b.get("scene_spec")
         orig_concept = b.get("concept")
         orig_ctx = {k: b[k] for k in ("video_title", "facts_summary", "video_countries", "video_cities", "narration_cues") if k in b}
+        if b["kind"] == "photo" and not photo:  # صور ملغاة: المكان المذكور يصبح خريطة حقيقية
+            from . import maps_first
+            b = maps_first.map_beat_for(sent_text, b, orig_title or "") or b
         if b["kind"] == "photo":
             if photo:
                 sc_vi = scene.get("_vi") if isinstance(scene.get("_vi"), dict) else None
@@ -258,6 +261,26 @@ def build_spec(script, style, plan, total_frames, geo, audio_name="audio.wav", p
             record_fallback(f"map overlay failed for scene {sc.get('id')}: {_mo_err}", beat_id=str(sc.get("id")))
             map_overlay = None
         sc_vi = sc.get("_vi") if isinstance(sc.get("_vi"), dict) else {}
+        # MAPS_ONLY: a scene that still talks about the video's place must show its map even when this
+        # sentence does not repeat the name. The visual memory (inherited locations) supplies it.
+        if MAPS_ONLY and not map_overlay and not any(b.get("kind") == "map" for b in beats) \
+                and sc["role"] not in ("cta", "loop"):
+            locs = [l for l in (sc_vi.get("explicit_and_inherited_locations") or [])
+                    if isinstance(l, dict) and (l.get("name_ar") or l.get("name_en"))]
+            names = " ".join(str(l.get("name_ar") or l.get("name_en")) for l in locs[:2]).strip()
+            if names:
+                try:
+                    map_overlay = build_scene_map_overlay(
+                        {**sc, "narration": f"{names} {sc.get('narration') or ''}"},
+                        words, dur, geo=geo, scene_idx=idx, prev_overlay=prev_map_overlay,
+                        inherited_locations=locs,
+                    )
+                except Exception as _mo2:  # noqa: BLE001
+                    from .config import record_fallback
+                    record_fallback(f"inherited map failed for scene {sc.get('id')}: {_mo2}", beat_id=str(sc.get("id")))
+                    map_overlay = None
+                if map_overlay:
+                    prev_map_overlay = map_overlay
         scene_obj = {
             "id": sc["id"],
             "role": sc["role"],
