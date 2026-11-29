@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SafeImg} from './SafeImg';
 import {rgba, useTheme} from './theme';
-import {HUD_MAP_ZONE, MAP_LENS, MAP_STAGE_ZONE} from './layout';
+import {HEADLINE_ZONE, HUD_MAP_ZONE, MAP_LENS, MAP_STAGE_ZONE} from './layout';
 import {MapViewport} from './mapEngine';
 import {isSat, SAT} from './satellite';
 
@@ -66,6 +66,8 @@ export type MapOverlaySpec = {
   split?: MapSplit | null;
   features?: MapFeature[];
   route_label?: string;
+  stickers?: {emoji: string; x: number; y: number; slot: number; trigger_frame: number}[];
+  years?: {text: string; trigger_frame: number}[];
   enabled: boolean;
   placement?: 'top-left' | 'top-right' | 'bottom-left' | string;
   enter_frame: number;
@@ -327,7 +329,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
           <MapViewport
             frame={frame} fps={fps} vw={vw} vh={vh} height={svgRenderHeight}
             ctxPath={ctx_path} countries={countries} waypoints={waypoints} activeIdx={activeIdx}
-            prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null} routeLabel={overlay.route_label}
+            prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null} routeLabel={overlay.route_label} stickers={overlay.stickers}
             main={{tx, ty, z: mainZoom}} lens={useLens ? lensCam : null} lensC={lensC}
             colors={sat ? {accent: accentSolid, accent2: accent2Solid, text: '#ffffff', ctxFill: SAT.land, ctxStroke: SAT.border, sea0: SAT.oceanTop, sea1: SAT.oceanBottom, sat: true, hl: rgba(th.p.hl[0])} : {accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
               // land that is not the subject reads as slate on the ocean (a dark ctx on a dark sea was invisible)
@@ -378,6 +380,22 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
           ) : null}
         </div>}
       </div>
+      {sat && <YearStamp years={overlay.years} frame={frame} fps={fps} font={arabicFont} />}
     </AbsoluteFill>
+  );
+};
+
+/** A year the narration says ("1869"): big white number stamped at the top of the map while it is current. */
+const YearStamp: React.FC<{years?: {text: string; trigger_frame: number}[]; frame: number; fps: number; font: string}> = ({years, frame, fps, font}) => {
+  const cur = (years || []).filter((y) => frame >= y.trigger_frame).pop();
+  if (!cur) return null;
+  const lp = frame - cur.trigger_frame;
+  const pop = spring({frame: lp, fps, config: {damping: 11, stiffness: 160, mass: 0.7}});
+  return (
+    <div style={{position: 'absolute', top: HEADLINE_ZONE.top + 70, left: 0, right: 0, textAlign: 'center', fontFamily: font, fontWeight: 900, fontSize: 150, lineHeight: 1,
+      color: '#fff', WebkitTextStroke: '10px #0a1520', paintOrder: 'stroke fill', letterSpacing: 0, opacity: Math.min(1, lp / 4),
+      transform: `scale(${(0.7 + 0.3 * pop).toFixed(3)})`, textShadow: '0 8px 24px rgba(0,0,0,0.55)'}}>
+      {cur.text}
+    </div>
   );
 };

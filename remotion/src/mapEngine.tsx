@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {Easing, interpolate, spring} from 'remotion';
+import {Easing, interpolate, spring, staticFile} from 'remotion';
 import {rgba} from './theme';
 import {MAP_LENS} from './layout';
 import {SAT, SatDefs} from './satellite';
@@ -30,7 +30,8 @@ export type MapViewportProps = {
   prevWp: {x: number; y: number; name_ar?: string} | null;
   camTransition: number;
   features: MapFeature[];
-  routeLabel?: string;  // distance exactly as the narration says it (e.g. "2,440 كم")
+  routeLabel?: string;
+  stickers?: {emoji: string; x: number; y: number; slot: number; trigger_frame: number}[];  // distance exactly as the narration says it (e.g. "2,440 كم")
   split?: MapSplit | null;
   main: MapCam;
   lens: MapCam | null; // zoomed view shown in the magnifier when the place is tiny
@@ -42,6 +43,8 @@ export type MapViewportProps = {
 
 const CITY_KINDS = new Set(['capital', 'city', 'landmark']);
 /** Places shown as a big name on the land/sea itself (satellite maps): no pin. */
+/** Where stickers sit around their place (map units at zoom 1), clear of the pin and its label. */
+const STICKER_SLOTS: [number, number][] = [[92, -78], [-96, -58], [84, 74]];
 const AREA_KINDS = new Set(['country', 'continent', 'ocean', 'sea', 'region', 'empire', 'globe']);
 
 const hash = (s: string) => {
@@ -340,6 +343,22 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
           <circle cx={prevWp!.x} cy={prevWp!.y} r={5 / z} fill="#e2e8f0" stroke={colors.accent2} strokeWidth={2 / z} />
         </g>
       )}
+
+      {/* stickers: vector emoji beside the place, popping in on their word and bobbing gently (screen-size, any zoom) */}
+      {!isLens && (p.stickers || []).map((st, i) => {
+        const lp = frame - st.trigger_frame;
+        if (lp < 0) return null;
+        const pop = spring({frame: lp, fps, config: {damping: 10, stiffness: 170, mass: 0.6}});
+        const [dx, dy] = STICKER_SLOTS[st.slot % STICKER_SLOTS.length];
+        const size = 78 / z;
+        const bob = Math.sin((frame + i * 17) / 11) * 2.2 / z;
+        return (
+          <g key={`st${i}`} transform={`translate(${st.x + dx / z} ${st.y + dy / z + bob}) scale(${pop.toFixed(3)}) rotate(${((1 - Math.min(1, pop)) * -18).toFixed(1)})`} filter={`url(#${uid}shadow)`}>
+            <circle r={size * 0.6} fill="#ffffff" stroke="#0a1520" strokeWidth={size * 0.06} />
+            <image href={staticFile(`emoji/${st.emoji}.svg`)} x={-size * 0.4} y={-size * 0.4} width={size * 0.8} height={size * 0.8} />
+          </g>
+        );
+      })}
 
       {pins.map(({wp, idx}) => {
         const current = idx === activeIdx || Math.hypot(wp.x - active.x, wp.y - active.y) < 4;

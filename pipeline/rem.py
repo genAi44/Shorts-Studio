@@ -9,6 +9,7 @@ import subprocess
 
 import numpy as np
 
+from . import map_stickers
 from . import areamap, direct, sfx as _sfx
 from . import icons as _icons
 from .config import ROOT, FPS, MAPS_ONLY
@@ -292,6 +293,7 @@ def build_spec(script, style, plan, total_frames, geo, audio_name="audio.wav", p
                 if map_overlay:
                     prev_map_overlay = map_overlay
         _route_label(map_overlay, sc.get("narration") or "")
+        map_stickers.attach(map_overlay, words)
         scene_obj = {
             "id": sc["id"],
             "role": sc["role"],
