@@ -108,7 +108,14 @@ def nwords(s):
 
 
 def _vis(v):
-    return v if isinstance(v, dict) else {"type": "text"}
+    if not isinstance(v, dict):
+        return {"type": "text"}
+    # LLMs sometimes write ISO2 ("PA") where the map data is keyed by ISO3 ("PAN")
+    for key in ("countries", "highlight"):
+        if isinstance(v.get(key), list) and any(isinstance(c, str) and len(c.strip()) == 2 for c in v[key]):
+            from .geo import AR_ISO3
+            v = {**v, key: [AR_ISO3.get(c.strip().upper(), c) if isinstance(c, str) and len(c.strip()) == 2 else c for c in v[key]]}
+    return v
 
 
 _STRAY_SCRIPT_RE = re.compile(r"[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]+")

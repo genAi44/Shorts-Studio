@@ -72,3 +72,9 @@ def test_map_stickers_come_from_the_words():
     assert [s["emoji"] for s in o["stickers"]] == ["1f465", "2693"]          # "ذهب" (went) is not gold
     assert all(s["x"] == 100 for s in o["stickers"])                            # never on a place outside the frame
     assert o["years"] == [{"text": "1869", "trigger_frame": 72}]
+
+
+def test_iso2_country_codes_become_iso3():
+    from pipeline.scriptspec import _vis
+    v = _vis({"type": "map", "countries": ["PA", "EGY"], "highlight": ["pa"]})
+    assert v["countries"] == ["PAN", "EGY"] and v["highlight"] == ["PAN"]  # Gemini wrote "PA" for Panama
