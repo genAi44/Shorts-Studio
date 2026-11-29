@@ -4,7 +4,7 @@ from .geo import ISO3_TO_COUNTRY_EN, detect_city_in_text
 from . import areamap
 import copy
 import re
-from .config import record_fallback
+from .config import map_only, record_fallback
 from .direct import BEAT_RULES, CAMERAS, _number_in_text, _words, detect_photo_beat, fallback_beat, guard_beat, normalize_beat, sentences, validate_beat  # noqa: E402
 
 
@@ -25,6 +25,8 @@ def variety_reasons(got: Dict[str, Any], scene_ids: List[str]) -> List[str]:
     """Runs of more than MAX_CUSTOM_RUN consecutive scenes of the SAME kind (all drawn, all maps, all photos...), and more
     than MAX_MAPS map scenes in the video. Both read as one template repeated."""
     out: List[str] = []
+    if map_only():  # map videos: every scene is a map by design
+        return out
     kinds = [(sid, _scene_kind(got.get(sid))) for sid in scene_ids]
     run: List[str] = []
     for i, (sid, k) in enumerate(kinds):
@@ -132,6 +134,39 @@ def _assign_scene_beats(geo, got, s, scenes_of):
     return targets
 
 
+MAP_KINDS = ("map", "map_pin", "area_map")
+
+
+def _place_of(text):
+    """(countries ISO3, points) of the first city, else the countries, named in text."""
+    city, info = detect_city_in_text(text)
+    if city and info:
+        return [info["iso"]], [{"name": city, "lat": info["lat"], "lon": info["lon"], "dot": True}]
+    from .storyteller import _extract_countries_from_text
+    return _extract_countries_from_text(text)[:3], []
+
+
+def _force_maps(geo, s, targets, scenes_of):
+    """MAP_ONLY: a beat that is not a map becomes a map of the place its sentence names, else its scene, else the video."""
+    video = _place_of(" ".join([str(s.get("title") or "")] + [sc.get("narration", "") for sc in scenes_of(s)]))
+    for t in targets:
+        sents = sentences(t.get("narration", ""))
+        scene = _place_of(f"{t.get('on_screen', '')} {t.get('narration', '')}")
+        for i, b in enumerate(t.get("beats") or []):
+            if not isinstance(b, dict) or b.get("kind") in MAP_KINDS:
+                continue
+            sent = sents[i] if i < len(sents) else t.get("narration", "")
+            cs, pts = next((p for p in (_place_of(sent), scene, video) if p[0] or p[1]), ([], []))
+            m = normalize_beat({"kind": "map", "title": b.get("title") or _words(sent, 5), "countries": cs, "highlight": cs,
+                                "points": pts, "camera": b.get("camera") or "zoom-in"}, sent, geo)
+            if m.get("kind") != "map":
+                record_fallback(f"map-only: no place found for a {b.get('kind')} beat", beat_id=f"{t.get('id')}[{i}]")
+                continue
+            if b.get("concept"):
+                m["concept"] = b["concept"]
+            t["beats"][i] = validate_beat(m)
+
+
 def _merge_visual_plan(geo, result, s, targets):
     """Phase of `apply_beats`."""
     # دمج خطة محرك الذكاء البصري (Visual Intelligence Engine) لتوحيد السياق التاريخي والجغرافي عبر المشاهد
@@ -199,6 +234,8 @@ def apply_beats(script, result, geo=None, llm_retry_fn: Optional[Callable[[List[
     got = _retry_failed_plan(geo, got, llm_retry_fn, s, scenes_of)
 
     targets = _assign_scene_beats(geo, got, s, scenes_of)
+    if map_only():
+        _force_maps(geo, s, targets, scenes_of)
 
     _merge_visual_plan(geo, result, s, targets)
 

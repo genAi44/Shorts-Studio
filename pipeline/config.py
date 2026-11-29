@@ -36,6 +36,11 @@ def flag(key):
     return cfg(key, "").strip().lower() in ("1", "true", "yes", "on")
 
 
+def map_only():
+    """Map-video mode (on by default, MAP_ONLY=0 turns it off): every scene of the video is a map."""
+    return cfg("MAP_ONLY", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
 # ------------------------------------------------------------------ Explicit Fallback & Warning Registry
 import logging
 
