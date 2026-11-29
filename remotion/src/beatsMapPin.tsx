@@ -8,6 +8,7 @@ import {rgba, useTheme} from './theme';
 import {BEAT_ZONE} from './layout';
 import {Beat} from './types';
 import {HlCountry} from './beats';
+import {isSat, SAT, SatDefs} from './satellite';
 
 // ------------------------------------------------------------------ توزيع
 
@@ -48,8 +49,9 @@ export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
         /* Real GeoJSON paths projected to SVG — same renderer as MapBeat */
         <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
           {/* Context countries (neighbours, faded) */}
-          <path d={view.ctx} fillRule="evenodd" fill={rgba(th.p.ctx, th.st.map.ctx_alpha * 0.7)} />
-          <path d={view.ctx} fillRule="evenodd" fill="none" stroke={rgba(th.p.ctx_edge, 0.6)} strokeWidth={1.5} />
+          {isSat(th) && <SatDefs id="mp" seed={th.st.seed % 97} />}
+          <path d={view.ctx} fillRule="evenodd" fill={isSat(th) ? SAT.land : rgba(th.p.ctx, th.st.map.ctx_alpha * 0.7)} filter={isSat(th) ? 'url(#mp-terrain)' : undefined} />
+          <path d={view.ctx} fillRule="evenodd" fill="none" stroke={isSat(th) ? SAT.border : rgba(th.p.ctx_edge, 0.6)} strokeWidth={1.5} />
           {/* Highlighted countries */}
           {(view.hl as any[]).map((h: any, i: number) => (
             <HlCountry key={h.iso ?? i} h={h} i={i} />
@@ -62,8 +64,8 @@ export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
         </div>
       )}
 
-      <MapOverlay opacity={hasRealMap ? 0.55 : 0.78} />
-      <FireSparks n={20} />
+      {!isSat(th) && <MapOverlay opacity={hasRealMap ? 0.55 : 0.78} />}
+      {!isSat(th) && <FireSparks n={20} />}
 
       {beat.title && (
         <div style={{position: 'absolute', left: 60, right: 60, top: BEAT_ZONE.title_top, textAlign: 'center', zIndex: 10}}>

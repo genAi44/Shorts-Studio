@@ -173,7 +173,8 @@ def test_render_gate_failures_are_retried(tmp_path, monkeypatch):
     assert spec["scenes"][0]["beats"][0]["kind"] == "authored" and len(users) == 2 and "LAYOUT.cx" in users[1]
 
 
-def test_content_hash_changes_with_the_sentence_and_theme():
+def test_content_hash_changes_with_the_sentence_and_theme(monkeypatch):
+    monkeypatch.setenv("MAP_ONLY", "0")  # map videos share one satellite palette
     from pipeline.style import theme_from_style
     th = theme_from_style(norm_style({"seed": 806}))
     a = sa.scene_context(_spec()["scenes"][0], th)

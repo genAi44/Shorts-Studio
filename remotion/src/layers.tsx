@@ -4,6 +4,7 @@ import {SafeImg} from './SafeImg';
 import {rgba, useTheme} from './theme';
 import {RGB, Spec} from './types';
 import {FireSparks} from './fx';
+import {SatOcean} from './satellite';
 
 const mixc = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
 
@@ -125,6 +126,7 @@ const PlainBackground: React.FC<{type: string}> = ({type}) => {
 export const Background: React.FC<{spec?: Spec}> = ({spec}) => {
   const th = useTheme();
   const type = th.st.bg.type || 'cinematic';
+  if (type === 'satellite') return <SatOcean seed={th.st.seed % 997} />;
   if (type === 'cinematic') return <CinematicBackground spec={spec} />;
   if (type === 'waves') return <CinematicBackground spec={spec} />; // legacy animated look
   return <PlainBackground type={type} />;

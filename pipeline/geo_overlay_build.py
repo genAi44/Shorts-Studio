@@ -268,16 +268,17 @@ def build_scene_map_overlay(
 
     ctx_paths: List[str] = []
     acc_ctx_len = 0
-    for iso_code in geo.c:
-        if iso_code in isos:
-            continue
-        if sect(geo.main_bbox(iso_code)):
-            d_str = country_path(iso_code)
-            if d_str:
-                if acc_ctx_len + len(d_str) > ctx_budget and ctx_paths:
-                    break
-                ctx_paths.append(d_str)
-                acc_ctx_len += len(d_str)
+    def on_screen(b):  # visible bbox area: the budget goes to the countries that fill the frame, not to db order
+        return max(0.0, min(b[2], win[2]) - max(b[0], win[0])) * max(0.0, min(b[3], win[3]) - max(b[1], win[1]))
+
+    for iso_code in sorted((i for i in geo.c if i not in isos and sect(geo.main_bbox(i))),
+                           key=lambda i: -on_screen(geo.main_bbox(i))):
+        d_str = country_path(iso_code)
+        if d_str:
+            if acc_ctx_len + len(d_str) > ctx_budget and ctx_paths:
+                continue  # too big for what is left; smaller neighbours may still fit
+            ctx_paths.append(d_str)
+            acc_ctx_len += len(d_str)
 
     countries_out: List[Dict[str, Any]] = []
     for iso_code in isos:

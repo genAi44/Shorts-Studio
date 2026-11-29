@@ -42,7 +42,7 @@ def load_style(slug: str) -> Dict[str, Any]:
     if not has_preset(slug):
         raise KeyError(slug)
     meta = json.loads((STYLES_DIR / slug / "style.json").read_text(encoding="utf-8"))
-    st = normalize(meta["style"])
+    st = normalize({**meta["style"], "preset": slug})  # tagged before normalize: a preset keeps its look in map mode
     st["preset"] = slug
     return st
 

@@ -2,6 +2,7 @@ import React, {useMemo} from 'react';
 import {interpolate, spring} from 'remotion';
 import {rgba} from './theme';
 import {MAP_LENS} from './layout';
+import {SAT, SatDefs} from './satellite';
 import type {MapCountryShape, MapFeature, MapSplit, MapWaypoint} from './mapOverlay';
 
 /**
@@ -14,7 +15,7 @@ import type {MapCountryShape, MapFeature, MapSplit, MapWaypoint} from './mapOver
 
 export type MapCam = {tx: number; ty: number; z: number};
 
-type Colors = {accent: string; accent2: string; text: string; sea0: string; sea1: string; ctxFill: string; ctxStroke: string};
+type Colors = {accent: string; accent2: string; text: string; sea0: string; sea1: string; ctxFill: string; ctxStroke: string; sat?: boolean; hl?: string};
 
 export type MapViewportProps = {
   frame: number;
@@ -94,7 +95,7 @@ const Sea: React.FC<{p: MapViewportProps; cam: MapCam; waves: string[]}> = ({p, 
     <g transform={`translate(${(cam.tx * 0.35).toFixed(1)} ${(cam.ty * 0.35).toFixed(1)})`} opacity={0.5}>
       {waves.map((d, i) => <path key={i} d={d} fill="none" stroke={rgba([120, 190, 255] as any, 0.09)} strokeWidth={1.4} />)}
     </g>
-    <g opacity={0.12}>
+    <g opacity={p.colors.sat ? 0 : 0.12}>
       {[0.25, 0.5, 0.75].map((r) => <line key={`gy${r}`} x1={0} y1={p.vh * r} x2={p.vw} y2={p.vh * r} stroke={p.colors.accent} strokeWidth={1.1} strokeDasharray="6 8" />)}
       {[0.2, 0.4, 0.6, 0.8].map((r) => <line key={`gx${r}`} x1={p.vw * r} y1={0} x2={p.vw * r} y2={p.vh} stroke={p.colors.accent} strokeWidth={1.1} strokeDasharray="6 8" />)}
     </g>
@@ -144,10 +145,11 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
 
   return (
     <g transform={`translate(${cam.tx.toFixed(1)} ${cam.ty.toFixed(1)}) scale(${z.toFixed(3)})`}>
+      {colors.sat && <SatDefs id={`${uid}s`} seed={seed % 97} />}
       {ctxPath ? (
         <>
-          <path d={ctxPath} fill={colors.ctxFill} stroke={colors.ctxStroke} strokeWidth={1.1 / z} />
-          <path d={ctxPath} fill={`url(#${uid}hatch)`} stroke="none" />
+          <path d={ctxPath} fill={colors.sat ? SAT.land : colors.ctxFill} stroke={colors.sat ? SAT.border : colors.ctxStroke} strokeWidth={(colors.sat ? 1.6 : 1.1) / z} filter={colors.sat ? `url(#${uid}s-terrain)` : undefined} />
+          {!colors.sat && <path d={ctxPath} fill={`url(#${uid}hatch)`} stroke="none" />}
         </>
       ) : null}
 
@@ -155,6 +157,17 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
         if (!c.d) return null;
         const target = regionFocus || !active.iso3 || c.iso3 === active.iso3;
         const fillOp = target ? (cityFocus ? 0.62 : 1) : 0.3;
+        if (colors.sat) {
+          // satellite: every country is terrain; the subject country gets a saturated wash + white edge (city focus keeps the terrain)
+          const wash = target && !cityFocus;
+          return (
+            <g key={`${c.iso3}_${ci}`}>
+              <path d={c.d} fill={SAT.land} filter={`url(#${uid}s-terrain)`} />
+              {wash && <path d={c.d} fill={colors.hl || colors.accent2} fillOpacity={0.74} />}
+              <path d={c.d} fill="none" stroke={SAT.border} strokeWidth={(target ? 3.2 : 1.6) / z} strokeLinejoin="round" />
+            </g>
+          );
+        }
         return (
           <g key={`${c.iso3}_${ci}`}>
             {target && <path d={c.d} fill="none" stroke={colors.accent} strokeWidth={9 / z} strokeOpacity={0.22} filter={`url(#${uid}soft)`} />}
@@ -167,7 +180,7 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
       <clipPath id={`${uid}clip${isLens ? 'L' : 'M'}`}>
         {countries.filter((c) => c.d && (regionFocus || !active.iso3 || c.iso3 === active.iso3)).map((c, i) => <path key={i} d={c.d} />)}
       </clipPath>
-      <g clipPath={`url(#${uid}clip${isLens ? 'L' : 'M'})`} opacity={0.34} style={{mixBlendMode: 'overlay'}}>
+      <g clipPath={`url(#${uid}clip${isLens ? 'L' : 'M'})`} opacity={colors.sat ? 0 : 0.34} style={{mixBlendMode: 'overlay'}}>
         <rect x={vx} y={vy} width={vwz} height={vhz} filter={`url(#${uid}terrain)`} />
       </g>
 

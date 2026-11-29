@@ -43,3 +43,13 @@ def test_map_pin_without_scene_visual_still_gets_a_map_view():
     words = [{"t": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate(scene["narration"].split())]
     beats = rem.scene_beats(scene, words, 90, get_geo())
     assert beats and all(b.get("view") for b in beats if b["kind"] == "map_pin")
+
+
+def test_map_videos_get_the_satellite_look(monkeypatch):
+    from pipeline import style as st
+    monkeypatch.setenv("MAP_ONLY", "1")
+    s = st.normalize({"bg": {"type": "paper"}, "palette": {"c1": [232, 182, 56]}})
+    assert s["bg"]["type"] == "satellite" and s["dark"] and s["caption"]["mode"] == "plain"
+    assert tuple(s["palette"]["c1"]) == st.SAT_PALETTE["c1"]
+    monkeypatch.setenv("MAP_ONLY", "0")
+    assert st.normalize({"bg": {"type": "paper"}})["bg"]["type"] == "paper"

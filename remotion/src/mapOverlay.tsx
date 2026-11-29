@@ -4,6 +4,7 @@ import {SafeImg} from './SafeImg';
 import {rgba, useTheme} from './theme';
 import {HUD_MAP_ZONE, MAP_LENS, MAP_STAGE_ZONE} from './layout';
 import {MapViewport} from './mapEngine';
+import {isSat, SAT} from './satellite';
 
 export type MapWaypoint = {
   id: string;
@@ -181,9 +182,12 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   const isWide = effectiveMode === 'split-bottom' || effectiveMode === 'full-stage';
   // full-stage is frameless: the map runs edge to edge, fades into the background and carries only floating labels
   const bleed = effectiveMode === 'full-stage';
+  // satellite map videos: the full-stage map IS the frame (1080x1920, no fade mask, no header/footer chrome)
+  const sat = isSat(th);
+  const fullSat = sat && bleed;
   const frameless = true; // no map has a card any more: edge-to-edge stage maps and a frameless HUD map, labels float
   const cardWidth = isWide ? MAP_STAGE_ZONE.bleed_width : HUD_MAP_ZONE.width;
-  const svgRenderHeight = bleed ? MAP_STAGE_ZONE.bleed_svg_height : effectiveMode === 'split-bottom' ? MAP_STAGE_ZONE.split_svg_height : HUD_MAP_ZONE.svg_height;
+  const svgRenderHeight = fullSat ? 1920 : bleed ? MAP_STAGE_ZONE.bleed_svg_height : effectiveMode === 'split-bottom' ? MAP_STAGE_ZONE.split_svg_height : HUD_MAP_ZONE.svg_height;
 
   // tiny places: the main map stays at a readable regional zoom and a magnifier lens shows the close-up
   const useLens = activeWp.zoom * 100 >= MAP_LENS.min_zoom_pct;
@@ -208,7 +212,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   const slotName = effectiveMode === 'split-bottom' ? 'STAGE_B' : effectiveMode === 'full-stage' ? 'FULL_STAGE' : 'HUD';
   const posStyle: React.CSSProperties =
     effectiveMode === 'full-stage'
-      ? {left: 0, top: MAP_STAGE_ZONE.full_top}
+      ? {left: 0, top: fullSat ? 0 : MAP_STAGE_ZONE.full_top}
       : effectiveMode === 'split-bottom'
       ? {left: 0, top: MAP_STAGE_ZONE.split_top}
       : {left: HUD_MAP_ZONE.left, top: HUD_MAP_ZONE.top}; // bottom band above CAPTION_ZONE: never covers scene content
@@ -236,7 +240,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
           ...posStyle,
           width: cardWidth,
           overflow: 'hidden',
-          ...(frameless
+          ...(fullSat ? {} : frameless
             ? (effectiveMode === 'hud' ? {WebkitMaskImage: 'radial-gradient(ellipse 64% 62% at 50% 50%, #000 72%, transparent 100%)', maskImage: 'radial-gradient(ellipse 64% 62% at 50% 50%, #000 72%, transparent 100%)'} : {WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent)', maskImage: 'linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent)'})
             : {
                 borderRadius: 24,
@@ -251,7 +255,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
         }}
       >
         {/* Top Cinematic Header Bar with Official Country Flag & Clear Arabic Title */}
-        <div
+        {!sat && <div
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -313,7 +317,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
               {headerTitle}
             </span>
           </div>
-        </div>
+        </div>}
 
         {/* Unobstructed Interactive Vector Map Viewport */}
         <div style={{position: 'relative', width: cardWidth, height: svgRenderHeight, overflow: 'hidden'}}>
@@ -322,7 +326,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
             ctxPath={ctx_path} countries={countries} waypoints={waypoints} activeIdx={activeIdx}
             prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null}
             main={{tx, ty, z: mainZoom}} lens={useLens ? lensCam : null} lensC={lensC}
-            colors={{accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
+            colors={sat ? {accent: accentSolid, accent2: accent2Solid, text: '#ffffff', ctxFill: SAT.land, ctxStroke: SAT.border, sea0: SAT.oceanTop, sea1: SAT.oceanBottom, sat: true, hl: rgba(th.p.hl[0])} : {accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
               // land that is not the subject reads as slate on the ocean (a dark ctx on a dark sea was invisible)
               ctxFill: rgba(th.st.palette.c2, 0.22), ctxStroke: rgba(th.st.palette.c2, 0.5),
               // a deep ocean plate whatever the video's palette: the accent country must never sit on a pastel background
@@ -333,7 +337,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
         </div>
 
         {/* Clean Bottom Footer Bar (Outside Map Viewport so Zero Polygon Obstruction) */}
-        <div
+        {!sat && <div
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -369,7 +373,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
             // ODbL: real city boundaries come from OpenStreetMap
             <span style={{fontSize: 12, color: 'rgba(226,232,240,0.75)', direction: 'ltr', fontFamily: 'sans-serif'}}>{overlay.attribution}</span>
           ) : null}
-        </div>
+        </div>}
       </div>
     </AbsoluteFill>
   );
