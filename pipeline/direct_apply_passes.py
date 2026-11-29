@@ -200,7 +200,6 @@ def _storyteller_pass(s):
                             beat_item.pop("tsx_id", None)
                     global_beat_idx += 1
 
-        if dynamic_tsx_beats:
-            generate_dynamic_tsx_file(dynamic_tsx_beats, use_llm=False)
+        generate_dynamic_tsx_file(dynamic_tsx_beats, use_llm=False)  # also when empty: a stale index breaks the bundle
     except Exception:
         pass

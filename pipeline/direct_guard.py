@@ -3,7 +3,7 @@ from typing import Any, Dict
 from . import areamap
 from .geo import detect_city_in_text
 import re
-from .config import record_fallback
+from .config import map_only, record_fallback
 from .direct import _num, fallback_beat, normalize_beat, sentences, validate_beat  # noqa: E402
 
 
@@ -252,6 +252,11 @@ def beats_for_scene(scene, geo=None):
     sents = sentences(scene.get("narration", ""))
     out = []
     for i, s in enumerate(sents):
-        b = raw[i] if i < len(raw) else fallback_beat(scene, i, s)
+        if i < len(raw):
+            b = raw[i]
+        elif map_only() and raw and isinstance(raw[-1], dict) and raw[-1].get("kind") in ("map", "map_pin"):
+            b = dict(raw[-1])  # map videos: a merged scene keeps its map for the rest of its sentences (no drawn filler)
+        else:
+            b = fallback_beat(scene, i, s)
         out.append(normalize_beat(b, s, geo))
     return out
