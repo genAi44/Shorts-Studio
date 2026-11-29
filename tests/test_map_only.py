@@ -20,3 +20,14 @@ def test_map_only_turns_every_beat_into_a_map(monkeypatch):
 def test_map_only_off_keeps_mixed_scenes(monkeypatch):
     monkeypatch.setenv("MAP_ONLY", "0")
     assert "Map-video rule" not in direct.director_system(True)
+
+
+def test_merged_map_scene_is_not_padded_with_drawings(monkeypatch):
+    """The storyteller merges a scene into one beat; its other sentences were filled with generative_canvas drawings."""
+    monkeypatch.setenv("MAP_ONLY", "1")
+    from pipeline.geo import get_geo
+    from pipeline.direct_guard import beats_for_scene
+    scene = {"id": "body1", "role": "body", "narration": "نبدأ بوادي النيل في مصر. هنا يعيش معظم السكان. لماذا؟",
+             "beats": [{"kind": "map", "countries": ["EGY"], "highlight": ["EGY"]}]}
+    kinds = [b["kind"] for b in beats_for_scene(scene, get_geo())]
+    assert len(kinds) >= 2 and set(kinds) == {"map"}, kinds
