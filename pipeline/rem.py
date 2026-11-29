@@ -207,6 +207,16 @@ def scene_beats(scene, words, dur_frames, geo, hook_first=None, photo=None, degr
     return out
 
 
+# a distance the narration states ("2,440 كم", "٥٠٠ كيلومتر"): shown on the scene's route, never computed
+_KM = re.compile(r"[\d٠-٩][\d٠-٩,.،]*\s*(?:(?:ألف|آلاف)\s*)?(?:كيلومتر(?:ات)?|كيلو متر|كم)(?![؀-ۿ])")
+
+
+def _route_label(overlay, narration):
+    m = _KM.search(narration)
+    if m and overlay and len(overlay.get("waypoints") or []) + bool(overlay.get("prev_waypoint")) >= 2:
+        overlay["route_label"] = m.group(0).strip()
+
+
 def build_spec(script, style, plan, total_frames, geo, audio_name="audio.wav", photo=None, degrade=True, only_scene_idx=None):
     """plan: [{sc, audio:{words:[(w,s,e)]}, dur, t0}] من run.plan_scenes."""
     from . import visual_tools
@@ -281,6 +291,7 @@ def build_spec(script, style, plan, total_frames, geo, audio_name="audio.wav", p
                     map_overlay = None
                 if map_overlay:
                     prev_map_overlay = map_overlay
+        _route_label(map_overlay, sc.get("narration") or "")
         scene_obj = {
             "id": sc["id"],
             "role": sc["role"],

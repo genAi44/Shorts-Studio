@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {interpolate, spring} from 'remotion';
+import {Easing, interpolate, spring} from 'remotion';
 import {rgba} from './theme';
 import {MAP_LENS} from './layout';
 import {SAT, SatDefs} from './satellite';
@@ -30,6 +30,7 @@ export type MapViewportProps = {
   prevWp: {x: number; y: number; name_ar?: string} | null;
   camTransition: number;
   features: MapFeature[];
+  routeLabel?: string;  // distance exactly as the narration says it (e.g. "2,440 كم")
   split?: MapSplit | null;
   main: MapCam;
   lens: MapCam | null; // zoomed view shown in the magnifier when the place is tiny
@@ -124,11 +125,13 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
     if (ny * lift > 0) lift = -lift; // always bulge upward on screen
     const cx = (prevWp.x + active.x) / 2 + nx * lift;
     const cy = (prevWp.y + active.y) / 2 + ny * lift;
-    const t = Math.min(1, camTransition);
+    const t = colors.sat
+      ? interpolate(local, [0, 34], [0, 1], {easing: Easing.bezier(0.45, 0, 0.2, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})
+      : Math.min(1, camTransition);
     const px = bez(prevWp.x, cx, active.x, t), py = bez(prevWp.y, cy, active.y, t);
     const tx = 2 * (1 - t) * (cx - prevWp.x) + 2 * t * (active.x - cx);
     const ty = 2 * (1 - t) * (cy - prevWp.y) + 2 * t * (active.y - cy);
-    return {d: `M${prevWp.x.toFixed(1)} ${prevWp.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${active.x.toFixed(1)} ${active.y.toFixed(1)}`, px, py, ang: (Math.atan2(ty, tx) * 180) / Math.PI, t};
+    return {cx, cy, d: `M${prevWp.x.toFixed(1)} ${prevWp.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${active.x.toFixed(1)} ${active.y.toFixed(1)}`, px, py, ang: (Math.atan2(ty, tx) * 180) / Math.PI, t};
   })();
 
   // unique pins (a country + its capital share one pin)
@@ -164,7 +167,8 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
             <g key={`${c.iso3}_${ci}`}>
               <path d={c.d} fill={SAT.land} filter={`url(#${uid}s-terrain)`} />
               {wash && <path d={c.d} fill={colors.hl || colors.accent2} fillOpacity={0.74} />}
-              <path d={c.d} fill="none" stroke={SAT.border} strokeWidth={(target ? 3.2 : 1.6) / z} strokeLinejoin="round" />
+              <path d={c.d} fill="none" stroke={SAT.border} strokeWidth={1.6 / z} strokeLinejoin="round" />
+              {target && <path d={c.d} fill="none" stroke="#ffffff" strokeWidth={4 / z} strokeLinejoin="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - Math.min(1, local / 30)} filter={`url(#${uid}glow)`} />}
             </g>
           );
         }
@@ -274,7 +278,35 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
         </g>
       )}
 
-      {route && (
+      {route && colors.sat && (
+        <g>
+          {/* glowing self-drawing route: wide soft glow, coloured core, white hot centre, a bright head travelling on it */}
+          <path d={route.d} fill="none" stroke={routeColor} strokeWidth={18 / z} strokeOpacity={0.35} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - route.t} filter={`url(#${uid}soft)`} />
+          <path d={route.d} fill="none" stroke={routeColor} strokeWidth={6 / z} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - route.t} filter={`url(#${uid}glow)`} />
+          <path d={route.d} fill="none" stroke="#ffffff" strokeWidth={2 / z} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - route.t} />
+          <circle cx={prevWp!.x} cy={prevWp!.y} r={7 / z} fill="#ffffff" stroke={routeColor} strokeWidth={3 / z} />
+          {route.t < 1 && <circle cx={route.px} cy={route.py} r={9 / z} fill="#ffffff" filter={`url(#${uid}glow)`} />}
+          {p.routeLabel && route.t >= 1 && (() => {
+            const a = Math.min(1, (local - 34) / 8);
+            const w = 320 / z, h = 52 / z;
+            const half = (40 + 13 * p.routeLabel.length) / z;  // keep the pill inside the visible frame
+            // the stage svg is slice-fit (1080 wide): only the centre of the viewBox is on screen
+            const fit = Math.max(1080 / p.vw, p.height / p.vh), ox = (p.vw - 1080 / fit) / 2, oy = (p.vh - p.height / fit) / 2;
+            const x0 = (ox - cam.tx) / z, x1 = (p.vw - ox - cam.tx) / z, y0 = (oy - cam.ty) / z, y1 = (p.vh - oy - cam.ty) / z;
+            const mx = Math.max(x0 + half, Math.min(x1 - half, bez(prevWp!.x, route.cx, active.x, 0.5)));
+            const my = Math.max(y0 + h, Math.min(y1 - h, bez(prevWp!.y, route.cy, active.y, 0.5)));
+            return (
+              <foreignObject x={mx - w / 2} y={my - h / 2} width={w} height={h} opacity={a} style={{overflow: 'visible'}}>
+                <div dir="rtl" lang="ar" style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${(0.8 + 0.2 * a).toFixed(3)})`}}>
+                  <span style={{color: '#fff', fontSize: Math.round(24 / z), fontWeight: 900, fontFamily: p.font, whiteSpace: 'nowrap', background: 'rgba(4,14,26,0.78)', border: `${(2 / z).toFixed(2)}px solid ${routeColor}`, borderRadius: 999, padding: `${(2 / z).toFixed(1)}px ${(14 / z).toFixed(1)}px`}}>
+                  {p.routeLabel}</span>
+                </div>
+              </foreignObject>
+            );
+          })()}
+        </g>
+      )}
+      {route && !colors.sat && (
         <g>
           <path d={route.d} fill="none" stroke={routeColor} strokeWidth={9 / z} strokeOpacity={0.18} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - route.t} filter={`url(#${uid}soft)`} />
           <path d={route.d} fill="none" stroke={routeColor} strokeWidth={3.2 / z} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - route.t} filter={`url(#${uid}glow)`} />
