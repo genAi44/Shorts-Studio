@@ -65,6 +65,7 @@ export type MapSplit = {
 export type MapOverlaySpec = {
   split?: MapSplit | null;
   features?: MapFeature[];
+  route_label?: string;
   enabled: boolean;
   placement?: 'top-left' | 'top-right' | 'bottom-left' | string;
   enter_frame: number;
@@ -326,7 +327,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
           <MapViewport
             frame={frame} fps={fps} vw={vw} vh={vh} height={svgRenderHeight}
             ctxPath={ctx_path} countries={countries} waypoints={waypoints} activeIdx={activeIdx}
-            prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null}
+            prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null} routeLabel={overlay.route_label}
             main={{tx, ty, z: mainZoom}} lens={useLens ? lensCam : null} lensC={lensC}
             colors={sat ? {accent: accentSolid, accent2: accent2Solid, text: '#ffffff', ctxFill: SAT.land, ctxStroke: SAT.border, sea0: SAT.oceanTop, sea1: SAT.oceanBottom, sat: true, hl: rgba(th.p.hl[0])} : {accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
               // land that is not the subject reads as slate on the ocean (a dark ctx on a dark sea was invisible)

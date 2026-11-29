@@ -53,3 +53,12 @@ def test_map_videos_get_the_satellite_look(monkeypatch):
     assert tuple(s["palette"]["c1"]) == st.SAT_PALETTE["c1"]
     monkeypatch.setenv("MAP_ONLY", "0")
     assert st.normalize({"bg": {"type": "paper"}})["bg"]["type"] == "paper"
+
+
+def test_route_label_only_from_the_narration():
+    from pipeline.rem import _route_label
+    two = lambda: {"waypoints": [{}, {}]}
+    for text, want in (("تبعد 2,440 كم عن", "2,440 كم"), ("طوله 5 آلاف كيلومتر", "5 آلاف كيلومتر"),
+                       ("كم عدد السكان؟", None), ("بعد 300 كمية", None)):
+        o = two(); _route_label(o, text); assert o.get("route_label") == want, text
+    o = {"waypoints": [{}]}; _route_label(o, "تبعد 2,440 كم"); assert "route_label" not in o  # no route, no label
