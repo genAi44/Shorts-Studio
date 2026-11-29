@@ -68,7 +68,7 @@ const Scene: React.FC<{ scene: SceneSpec; index: number }> = ({
           }}
         >
           {!hasCustomTsx && <NoiseShapesLayer seed={th.st.seed + index} />}
-          {!(isLegacyFullMap && hasMapOverlay) && !(hasMapOverlay && mapMode === 'full-stage' && frame >= (scene.map_overlay?.enter_frame ?? 0) - 2) && scene.beats.map((b, i) => (
+          {!(isLegacyFullMap && hasMapOverlay) && !(hasMapOverlay && mapMode === 'full-stage' && (th.st.bg.type === 'satellite' || frame >= (scene.map_overlay?.enter_frame ?? 0) - 2)) && scene.beats.map((b, i) => (
             <Sequence key={i} from={b.from - BEAT_LEAD_FRAMES} durationInFrames={b.dur + BEAT_LEAD_FRAMES} layout="none" name={`${scene.id}:${b.kind}`}>
               <MotionCtx.Provider value={{ speed, settled: !!b.settled }}>
                 <AbsoluteFill style={{opacity: ((b as any).hide || []).some(([a, c]: number[]) => frame >= a && frame < c) ? 0 : 1}}><BeatView beat={b} /></AbsoluteFill>
@@ -121,7 +121,10 @@ export const Short: React.FC<{ spec?: Spec; audit?: boolean } & Partial<Spec>> =
         <Background spec={spec} />
         <TransitionSeries>
           {spec.scenes.flatMap((sc, i) => {
-            const transition = sc.transition ?? transitions[i + 1];
+            const next = spec.scenes[i + 1];
+            // satellite map videos: map flows into map (a short dissolve, the next scene flies in from this place)
+            const mapToMap = theme.st.bg.type === 'satellite' && Boolean(sc.map_overlay) && Boolean(next?.map_overlay);
+            const transition = mapToMap ? {type: 'fade', durationInFrames: 8, sfx: 'none'} as any : sc.transition ?? transitions[i + 1];
             const transitionDuration = i < spec.scenes.length - 1
               ? Math.max(1, transition?.durationInFrames ?? 14)
               : 0;

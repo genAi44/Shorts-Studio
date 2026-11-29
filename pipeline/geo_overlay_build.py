@@ -1,7 +1,7 @@
 """Split from `pipeline/geo_overlay.py` (re-exported there); see that module."""
 from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
-from .config import FPS
+from .config import FPS, map_only
 from .geo import get_geo
 import json
 import math
@@ -211,7 +211,6 @@ def build_scene_map_overlay(
         for (elat, elon) in (m.get("extent") or []):
             pts_for_view.append({"lat": float(elat), "lon": float(elon)})
 
-    # Include previous overlay's last point ONLY if continuing within the exact same country (iso3)
     prev_wp = None
     if isinstance(prev_overlay, dict) and prev_overlay.get("waypoints"):
         last_prev = prev_overlay["waypoints"][-1]
@@ -221,7 +220,9 @@ def build_scene_map_overlay(
             float(last_prev.get("lat", 0.0)) - float(mentions[0]["lat"]),
             float(last_prev.get("lon", 0.0)) - float(mentions[0]["lon"]),
         )
-        if prev_iso and prev_iso == first_iso and 0.05 < dist_deg <= 25.0:
+        # map videos: always fly in from where the last scene ended (continuous camera); otherwise only inside one country
+        same = bool(prev_iso) and prev_iso == first_iso
+        if 0.05 < dist_deg <= (40.0 if map_only() else 25.0) and (same or map_only()):
             prev_wp = last_prev
             pts_for_view.insert(0, {"lat": float(last_prev["lat"]), "lon": float(last_prev["lon"])})
 
@@ -250,7 +251,7 @@ def build_scene_map_overlay(
         return not (b[2] < win[0] or b[0] > win[2] or b[3] < win[1] or b[1] > win[3])
 
     world_view = any(m.get("kind") in ("globe", "ocean") for m in mentions)
-    ctx_budget, ctx_min_d = (160000, 3.0) if world_view else (18000, 1.6)
+    ctx_budget, ctx_min_d = (160000, 3.0) if world_view else ((70000 if map_only() else 18000), 1.6)  # full-screen maps need every neighbour
 
     def country_path(iso_code: str) -> str:
         if not geo.has(iso_code):
@@ -275,7 +276,9 @@ def build_scene_map_overlay(
                            key=lambda i: -on_screen(geo.main_bbox(i))):
         d_str = country_path(iso_code)
         if d_str:
-            if acc_ctx_len + len(d_str) > ctx_budget and ctx_paths:
+            b = geo.main_bbox(iso_code)
+            under_centre = b[0] <= lonc <= b[2] and b[1] <= latc <= b[3]  # the land under the camera is never cut by the budget
+            if acc_ctx_len + len(d_str) > ctx_budget and ctx_paths and not under_centre:
                 continue  # too big for what is left; smaller neighbours may still fit
             ctx_paths.append(d_str)
             acc_ctx_len += len(d_str)

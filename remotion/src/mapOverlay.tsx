@@ -89,7 +89,9 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   }
 
   const {enter_frame, exit_frame, viewport, ctx_path, countries, waypoints, prev_waypoint} = overlay;
-  if (frame < enter_frame - 2 || frame > exit_frame + 6) {
+  // satellite full-stage: the map IS the scene, on screen from its first to its last frame (no fade in/out between maps)
+  const satStage = isSat(th) && mode === 'full-stage';
+  if (!satStage && (frame < enter_frame - 2 || frame > exit_frame + 6)) {
     return null;
   }
 
@@ -110,7 +112,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
     [1, 0],
     {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}
   );
-  const visibility = enterSpring * exitFade;
+  const visibility = satStage ? 1 : enterSpring * exitFade;
 
   // Determine active waypoint based on current frame
   let activeIdx = 0;
@@ -218,7 +220,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
       : {left: HUD_MAP_ZONE.left, top: HUD_MAP_ZONE.top}; // bottom band above CAPTION_ZONE: never covers scene content
 
   const slideOffsetX = 0;
-  const slideOffsetY = (1 - enterSpring) * 44;
+  const slideOffsetY = satStage ? 0 : (1 - enterSpring) * 44;
 
   const OCEAN: [number, number, number] = [6, 12, 27]; // deep navy: max contrast for the accent-coloured country on every palette
   const accentSolid = rgba(th.p.accent, 1);
@@ -250,7 +252,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
                 backdropFilter: 'blur(14px)',
               }),
           opacity: visibility,
-          transform: `translate3d(${slideOffsetX.toFixed(1)}px, ${slideOffsetY.toFixed(1)}px, 0) scale(${((frameless ? 0.98 : 0.92) + (frameless ? 0.02 : 0.08) * enterSpring).toFixed(3)})`,
+          transform: `translate3d(${slideOffsetX.toFixed(1)}px, ${slideOffsetY.toFixed(1)}px, 0) scale(${satStage ? 1 : ((frameless ? 0.98 : 0.92) + (frameless ? 0.02 : 0.08) * enterSpring).toFixed(3)})`,
           fontFamily: arabicFont,
         }}
       >

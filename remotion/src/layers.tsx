@@ -215,7 +215,7 @@ export const SceneWipe: React.FC<{index: number}> = ({index}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const n = Math.round(0.38 * fps);
-  if (index === 0 || frame > n) return null;
+  if (index === 0 || frame > n || th.st.bg.type === 'satellite') return null; // map videos: no colour wipe over the map
   const p = interpolate(frame, [0, n], [0, 1], {extrapolateRight: 'clamp', easing: th.ease.inOut});
   const kind = (th.st.seed + index) % 3;
   const col = rgba(index % 2 ? th.p.accent : th.p.accent2);
