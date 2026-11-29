@@ -411,10 +411,6 @@
               <option value="remotion">Remotion</option>
               <option value="pil">PIL (احتياطي)</option>
             </select></div>
-          <div><label>&nbsp;</label><label
-              style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px;margin:0;padding:9px 0">
-              <input type="checkbox" id="photos" checked style="width:auto"> صور حقيقية مرخّصة من الإنترنت (Wikimedia /
-              Pexels) — ملغاة في نمط الخرائط</label></div>
         </div>
         <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:10px">
           <button id="bRender">أنشئ الفيديو</button>
@@ -456,11 +452,7 @@
       const s = await api('/api/status');
       $('#chips').innerHTML = [['Gemini (السكربت)', s.gemini], ['DeepSeek (المخرج البصري)', s.deepseek], ['ElevenLabs (الصوت)', s.elevenlabs]]
         .map(([n, on]) => `<span class="chip ${on ? 'on' : 'err'}">${n}: ${on ? 'جاهز' : 'مفتاح ناقص ⚠'}</span>`).join('') +
-        (s.photos
-          ? `<span class="chip on">الصور: Wikimedia${s.pexels ? ' + Pexels' : ''}${s.rembg ? ' + قصّ الخلفية' : ''}</span>`
-          : `<span class="chip on">الخرائط: أساس كل مشهد — الصور ملغاة</span>`);
-      const pc = $('#photos');
-      if (pc && !s.photos) { pc.checked = false; pc.disabled = true; pc.closest('label').style.opacity = '0.5'; }
+        `<span class="chip on">الخرائط: أساس كل مشهد — بلا صور</span>`;
     }
     async function loadVoices() {
       if (voicesLoaded) return; voicesLoaded = true;
@@ -551,7 +543,7 @@
     async function runDirect(auto) {
       $('#dirMsg').textContent = 'جارٍ التصميم…';
       try {
-        const r = await api('/api/direct', { script: S, style: ST, auto, photos: $('#photos').checked }); S = r.script; renderEditor(); showIssues(r.issues);
+        const r = await api('/api/direct', { script: S, style: ST, auto }); S = r.script; renderEditor(); showIssues(r.issues);
         $('#dirMsg').textContent = (r.by === 'deepseek' || r.by === 'director_model' ? 'صمّمها الذكاء الاصطناعي (AI TSX).' : 'مقاطع بسيطة.') + (r.warning ? ' (تعذّر المخرج: ' + r.warning + ')' : '')
       }
       catch (e) { $('#dirMsg').textContent = '⛔ ' + e.message }
@@ -611,7 +603,7 @@
       if (v.issues.some(i => i.level === 'error')) { $('#rMsg').textContent = '⛔ أصلح الأخطاء أولاً.'; return }
       $('#bRender').disabled = true;
       try {
-        const { job } = await api('/api/render', { script: S, style: ST, voice_id: $('#voice').value, engine: $('#engine').value, photos: $('#photos').checked });
+        const { job } = await api('/api/render', { script: S, style: ST, voice_id: $('#voice').value, engine: $('#engine').value });
         for (; ;) {
           await new Promise(r => setTimeout(r, 1500));
           const j = await api('/api/job/' + job);

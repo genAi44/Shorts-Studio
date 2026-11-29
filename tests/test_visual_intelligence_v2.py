@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pipeline import geo_overlay, media, visual_intelligence
+from pipeline import geo_overlay, visual_intelligence
 
 
 class TestVisualIntelligenceV2(unittest.TestCase):
@@ -51,21 +51,6 @@ class TestVisualIntelligenceV2(unittest.TestCase):
         self.assertEqual(overlay["map_style"], "historical")
         self.assertEqual(overlay["zoom_hierarchy"], ["world", "continent", "country", "city"])
         self.assertTrue(any("حطين" in wp["name_ar"] for wp in overlay["waypoints"]))
-
-    def test_media_resolve_uses_vi_scene_metadata(self):
-        m = media.Media(str(ROOT / "cache" / "test_vi_media"), log=lambda *a: None)
-        vi_sc = {
-            "media_query_en": "Berlin Brandenburg Gate 1945",
-            "must_show": "Berlin 1945 ruins",
-            "avoid": "modern skyscrapers",
-            "is_historical": True,
-        }
-        with patch("pipeline.media.find", return_value=[]) as mock_find:
-            res = m.resolve({"kind": "photo", "query": ""}, "برلين عام 1945", vi_scene=vi_sc)
-            mock_find.assert_called()
-            called_query = mock_find.call_args_list[0][0][0]
-            self.assertEqual(called_query, "Berlin Brandenburg Gate 1945")
-            self.assertNotEqual(res.get("kind"), "photo")  # degraded cleanly when no candidates
 
 
 if __name__ == "__main__":

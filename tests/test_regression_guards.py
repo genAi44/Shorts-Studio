@@ -124,21 +124,6 @@ class TestRegressionGuards(unittest.TestCase):
         flags = [e["spec"]["code"] for e in els if e.get("kind") == "flag"]
         self.assertNotIn("in", flags)
 
-    def test_07_media_pick_429_fallback_prefers_matching_keywords(self):
-        from pipeline import media
-
-        cands = [
-            {"url": "http://ex/1.jpg", "title": "Middle Eastern Mosque", "desc": "stone dome", "src": "Pexels"},
-            {"url": "http://ex/2.jpg", "title": "Great Wall of China", "desc": "Great Wall mountains China", "src": "Wikipedia"},
-        ]
-        im = Image.new("RGB", (800, 600), (100, 120, 140))
-        with patch.object(media, "fetch_image", return_value=im), \
-             patch("pipeline.llm.gemini_vision_json", side_effect=RuntimeError("429 Quota")), \
-             patch("pipeline.llm.freellmapi_vision_json", side_effect=RuntimeError("down")):
-            picked, score, _ = media.pick(cands, "Great Wall of China landmark", "سور الصين العظيم", lambda *_: None, must_show="Great Wall of China")
-        self.assertIsNotNone(picked)
-        self.assertEqual(picked["url"], "http://ex/2.jpg")
-
     def test_08_remotion_short_and_map_overlay_structural_invariants(self):
         short_tsx = (ROOT / "remotion" / "src" / "Short.tsx").read_text(encoding="utf-8")
         map_tsx = (ROOT / "remotion" / "src" / "mapOverlay.tsx").read_text(encoding="utf-8")
@@ -171,21 +156,6 @@ class TestRegressionGuards(unittest.TestCase):
 
         self.assertEqual(detect_city_in_text("دولاً لا تملك جيشاً واحداً،"), (None, None))
         self.assertEqual(detect_city_in_text("وتحميها عضويتها وموقعها الاستراتيجي فوق ممر غرينلاند،"), (None, None))
-
-    def test_13_media_rejects_flags_and_unrelated_429_fallback(self):
-        from pipeline import media
-
-        cands = [
-            {"url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_the_United_States.svg", "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_the_United_States.svg", "title": "Flag of the United States", "source": "Wikipedia"},
-            {"url": "http://ex/unrelated.jpg", "thumb": "http://ex/unrelated.jpg", "title": "Random Cat Portrait", "source": "Pexels"},
-        ]
-        im = Image.new("RGB", (800, 600), (100, 120, 140))
-        with patch.object(media, "fetch_image", return_value=im), \
-             patch("pipeline.llm.gemini_vision_json", side_effect=RuntimeError("429 Quota")), \
-             patch("pipeline.llm.freellmapi_vision_json", side_effect=RuntimeError("down")):
-            picked, score, _ = media.pick(cands, "Panama Canal shipping", "تعتمد على قناة بنما", lambda *_: None, must_show="Panama Canal")
-        self.assertIsNone(picked)
-        self.assertEqual(score, 0)
 
     def test_14_enrich_scene_visuals_fixes_mismatched_flag_code(self):
         from pipeline.visual_tools import enrich_scene_visuals
@@ -257,13 +227,6 @@ class TestRegressionGuards(unittest.TestCase):
         self.assertIsNotNone(b)
         self.assertIn("panama", b["query"].lower())
         self.assertNotIn("costa rica", b["query"].lower())
-
-    def test_19_media_rejects_map_with_historical_places(self):
-        from pipeline.media import NON_PHOTO_RE
-
-        self.assertIsNotNone(NON_PHOTO_RE.search("Mauritius_Map_With_Historical_Places.png"))
-        self.assertIsNotNone(NON_PHOTO_RE.search("Mauritius Map With Historical Places"))
-        self.assertIsNone(NON_PHOTO_RE.search("Maple_Tree_Park_Tokyo.jpg"))
 
     def test_20_short_tsx_suppresses_duplicate_flag_when_map_overlay_active(self):
         short_tsx = (ROOT / "remotion" / "src" / "Short.tsx").read_text(encoding="utf-8")
