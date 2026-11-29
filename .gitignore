@@ -53,3 +53,4 @@ tests/fixtures/area_map_spec.json
 test-results/
 data/city_boundaries.json
 remotion/src/generated/scenes/
+.playwright-mcp/
