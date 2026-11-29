@@ -7,6 +7,7 @@ import {MotionCtx, rgba, useTheme} from './theme';
 import {BEAT_ZONE} from './layout';
 import {Beat, RGB} from './types';
 import {shade} from './beats';
+import {isSat, SAT, SatDefs} from './satellite';
 
 // ------------------------------------------------------------------ الخريطة
 
@@ -92,7 +93,7 @@ export const HlCountry: React.FC<{h: any; i: number}> = ({h, i}) => {
 
       </defs>
 
-      <path d={h.d} fillRule="evenodd" fill={fill} />
+      <path d={h.d} fillRule="evenodd" fill={fill} fillOpacity={isSat(th) ? 0.78 : 1} />
 
       <path d={h.d} fillRule="evenodd" fill="none" stroke={rgba(th.p.text, 0.92)} strokeWidth={mp.edge} strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - Math.min(1, e)} />
 
@@ -232,14 +233,16 @@ export const MapBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const oy = 870;
 
   const smallHls = v.hl.filter((h: any) => h.small);
+  const sat = isSat(th);
 
   const mapContent = (
     <>
       {/* depth=1: خريطة الخلفية + الدول المضاءة (تتحرك بسرعة متوسطة) */}
       <ParallaxLayer depth={1}>
         <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-          <path d={v.ctx} fillRule="evenodd" fill={rgba(th.p.ctx, th.st.map.ctx_alpha * clamp01(ctxP))} />
-          <path d={v.ctx} fillRule="evenodd" fill="none" stroke={rgba(th.p.ctx_edge, 0.85)} strokeWidth={2} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - Math.min(1, ctxP)} />
+          {sat && <SatDefs id="mb" seed={th.st.seed % 97} />}
+          <path d={v.ctx} fillRule="evenodd" fill={sat ? SAT.land : rgba(th.p.ctx, th.st.map.ctx_alpha * clamp01(ctxP))} filter={sat ? 'url(#mb-terrain)' : undefined} />
+          <path d={v.ctx} fillRule="evenodd" fill="none" stroke={sat ? SAT.border : rgba(th.p.ctx_edge, 0.85)} strokeWidth={2} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - Math.min(1, ctxP)} />
           {v.hl.map((h: any, i: number) => <HlCountry key={h.iso} h={h} i={i} />)}
         </svg>
       </ParallaxLayer>

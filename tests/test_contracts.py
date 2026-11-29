@@ -59,7 +59,8 @@ def test_map_precondition_requires_a_real_place():
     assert direct.BEAT_RULES["map_pin"]["predicate"]({"points": [{"name": "الدوحة"}]}, "", g) is True
 
 
-def test_plain_backgrounds_are_varied_and_readable():
+def test_plain_backgrounds_are_varied_and_readable(monkeypatch):
+    monkeypatch.setenv("MAP_ONLY", "0")  # map videos force the satellite look (tests/test_map_only.py)
     import collections
     from pipeline import style as st
 

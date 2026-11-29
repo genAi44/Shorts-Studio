@@ -18,7 +18,7 @@ FONTS = {  # الاسم -> (الملف، هل متغيّر الوزن، الأو
 ENUMS = {
     "font": list(FONTS),
     # plain backgrounds first (the default look); the rest are legacy names kept valid for old specs / LLM output
-    "bg.type": ["paper", "kraft", "solid", "ink", "grid", "dots", "stripes", "cinematic", "map", "gradient", "radial", "waves", "aurora", "rays"],
+    "bg.type": ["satellite", "paper", "kraft", "solid", "ink", "grid", "dots", "stripes", "cinematic", "map", "gradient", "radial", "waves", "aurora", "rays"],
     "headline.pos": ["top", "upper", "center", "lower"],
     "headline.box": ["none", "pill", "bar", "underline", "tag"],
     "headline.enter": ["rise", "drop", "pop", "fade", "wipe", "slide"],
@@ -216,6 +216,26 @@ def normalize(style, seed=None):
         out["edit"][k] = _enum(se.get(k), ek, base["edit"][k])
     for k in ("glow", "blur", "duo"):
         out["edit"][k] = bool(se.get(k, base["edit"][k]))
+    from .config import map_only
+    return satellite(out) if map_only() and not out.get("preset") else out  # a chosen preset keeps its own look
+
+
+# The map-video look: a vector "satellite" earth (deep ocean, relief-shaded land, white borders, saturated fills).
+SAT_PALETTE = {"c1": (12, 58, 82), "c2": (5, 26, 42), "accent": (255, 214, 64), "accent2": (64, 168, 255),
+               "text": (255, 255, 255), "ctx": (150, 136, 96), "ctx_edge": (236, 240, 244),
+               "hl": [(36, 96, 236), (226, 44, 52), (255, 196, 32), (24, 178, 150), (250, 128, 30)]}
+
+
+def satellite(st):
+    """يفرض مظهر خريطة القمر الصناعي المتجهية على أي ستايل (نمط فيديوهات الخرائط)."""
+    out = copy.deepcopy(st)
+    out["palette"] = {k: (list(v) if k == "hl" else v) for k, v in SAT_PALETTE.items()}
+    out["dark"] = True
+    out["bg"]["type"] = "satellite"
+    out["caption"].update(mode="plain", hl="color", size=56, y=max(out["caption"].get("y", 1450), 1450))
+    out["map"].update(fill="flat", edge=3, ctx_alpha=1.0, marker="pin")
+    out["deco"].update(frame="none", progress="top")
+    out["headline"]["box"] = "none"
     return out
 
 
