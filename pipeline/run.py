@@ -2,7 +2,7 @@
 import json
 import os
 
-from . import assemble, factcheck, llm, media, rem, tts
+from . import assemble, factcheck, llm, rem, tts
 from .config import FPS, cfg, clear_warnings
 from .geo import get_geo
 from .render import render_scene
@@ -32,7 +32,7 @@ def pick_engine(engine=None):
     return "remotion" if rem.available() else "pil"
 
 
-def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None, engine=None, photos=None, topic=None):
+def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None, engine=None, topic=None):
     clear_warnings()
     os.makedirs(job_dir, exist_ok=True)
     style = norm_style(style)
@@ -125,10 +125,6 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
     info = [{"id": p["sc"]["id"], "dur": round(p["dur"], 2)} for p in plan]
 
     if engine == "remotion":
-        use_photos = media.enabled() if photos is None else (bool(photos) and media.enabled())
-        m = media.Media(os.path.join(job_dir, "public", "media"), log) if use_photos else None
-        if m:
-            log("البحث عن صور مرخّصة لكل جملة…")
         try:
             from . import entities
             entities.ensure_plan(script, geo)
@@ -136,7 +132,7 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
             from .config import record_fallback
             record_fallback(f"entity plan failed ({_ee}): legacy detection only", beat_id="entities")
         spec = rem.build_spec(script, style, plan, int(round(total * FPS)), geo,
-                              photo=m.resolve if m else None, degrade=True)
+                              photo=None, degrade=True)  # no images: maps and drawings only
         studio_left = None  # scene ids the studio could not pass (None = studio off: author every scene)
         if cfg("STUDIO_MODE", "0") == "1":  # direction before code: treatment -> design system -> shot specs -> compiled scenes
             try:
@@ -149,12 +145,7 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
         if cfg("AUTHORED_SCENES", "0") == "1" and studio_left != set():
             try:
                 from . import scene_author
-                scene_photo = None
-                if m:  # each drawn scene gets a real cut-out photo of the director's photo_subject (licensed, credited)
-                    scene_photo = lambda subj, sentence: m.resolve(  # noqa: E731
-                        {"kind": "photo", "query": subj, "text": "", "cutout": True, "must_show": subj,
-                         "avoid": "watermark text collage logo", "alt_queries": [subj.split(" ", 1)[-1]]}, sentence)
-                spec = scene_author.author_spec(spec, job_dir, log=log, only_ids=studio_left, photo=scene_photo)
+                spec = scene_author.author_spec(spec, job_dir, log=log, only_ids=studio_left, photo=None)
             except Exception as _ae:  # noqa: BLE001
                 from .config import record_fallback
                 record_fallback(f"scene authoring failed ({_ae}): built-in beats", beat_id="authoring")
@@ -171,11 +162,6 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
                 log(f"تحذير QA: متوسط الدرجة {qa_rep.get('average_score')}/100 — راجع qa_report.json")
         except Exception:
             pass
-        if m:
-            if m.credits:
-                open(os.path.join(job_dir, "credits.txt"), "w", encoding="utf-8").write(m.credits_text())
-            open(os.path.join(job_dir, "media_report.txt"), "w", encoding="utf-8").write(m.media_report_text())
-            log(m.media_report_text())
         log(f"رسم {spec['total']} إطاراً بـ Remotion (حزمة + رندر)…")
         rem.render_video(spec, final, job_dir, au, progress=lambda f: progress(0.08 + 0.9 * f))
         info = [{"id": s["id"], "dur": round(s["dur"] / FPS, 2), "beats": [b["kind"] for b in s["beats"]]} for s in spec["scenes"]]

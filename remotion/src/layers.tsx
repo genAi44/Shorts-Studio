@@ -115,7 +115,7 @@ const PlainBackground: React.FC<{type: string}> = ({type}) => {
         <>
           {/* paper: fibre grain (multiply) + a barely-there lighter centre, like a sheet lit from the front */}
           <AbsoluteFill style={{background: `radial-gradient(ellipse 80% 60% at 50% 40%, rgba(255,255,255,0.14), transparent 70%)`}} />
-          <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.png')})`, backgroundSize: '512px 512px', opacity: type === 'kraft' ? 0.2 : 0.14, mixBlendMode: 'multiply'}} />
+          <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.svg')})`, backgroundSize: '512px 512px', opacity: type === 'kraft' ? 0.2 : 0.14, mixBlendMode: 'multiply'}} />
         </>
       )}
     </AbsoluteFill>
@@ -163,12 +163,12 @@ export const Finish: React.FC = () => {
   const gy = (frame * 61) % 512;
   if (th.st.bg.type !== 'cinematic' && th.st.bg.type !== 'waves') {
     // plain grounds: no colour wash, no vignette (they made the picture look faded) - just a faint static grain
-    return <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.png')})`, backgroundSize: '512px 512px', opacity: th.dark ? 0.06 : 0.045, mixBlendMode: th.dark ? 'overlay' : 'multiply', pointerEvents: 'none'}} />;
+    return <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.svg')})`, backgroundSize: '512px 512px', opacity: th.dark ? 0.06 : 0.045, mixBlendMode: th.dark ? 'overlay' : 'multiply', pointerEvents: 'none'}} />;
   }
   return (
     <>
       <AbsoluteFill style={{background: `linear-gradient(160deg, ${rgba(p.accent, 0.14)}, ${rgba(p.accent2, 0.14)})`, mixBlendMode: th.dark ? 'soft-light' : 'multiply', pointerEvents: 'none'}} />
-      <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.png')})`, backgroundSize: '512px 512px', backgroundPosition: `${gx}px ${gy}px`, opacity: th.dark ? 0.1 : 0.07, mixBlendMode: 'overlay', pointerEvents: 'none'}} />
+      <AbsoluteFill style={{backgroundImage: `url(${staticFile('grain.svg')})`, backgroundSize: '512px 512px', backgroundPosition: `${gx}px ${gy}px`, opacity: th.dark ? 0.1 : 0.07, mixBlendMode: 'overlay', pointerEvents: 'none'}} />
       <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(0,0,0,${th.dark ? 0.5 : 0.22}) 125%)`, pointerEvents: 'none'}} />
     </>
   );

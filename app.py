@@ -12,7 +12,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, send_file, send_from_directory
 
-from pipeline import direct, llm, llm_router, media, rem, scriptspec as sp, style as stl, tts, visual_tools
+from pipeline import direct, llm, llm_router, rem, scriptspec as sp, style as stl, tts, visual_tools
 from pipeline.config import OUT, ROOT, SAMPLE, cfg, get_last_warnings
 from pipeline.geo import get_geo
 from pipeline.render import preview_frame
@@ -131,9 +131,6 @@ def status():
         "deepseek": bool(cfg("DEEPSEEK_API_KEY")),
         "gemini": bool(cfg("GEMINI_API_KEY")),
         "elevenlabs": bool(cfg("ELEVENLABS_API_KEY")),
-        "photos": media.enabled(),
-        "pexels": bool(cfg("PEXELS_API_KEY")),
-        "rembg": media.has_rembg(),
         "roles": router.get_all_role_configs(),
         "models": {
             "freellmapi": "auto",
@@ -285,8 +282,7 @@ def make_beats():
     if not b.get("auto"):
         try:
             mood = (b.get("style") or {}).get("name", "")
-            use_ph = b.get("photos", True) is not False and media.enabled()
-            sys_p = direct.director_system(use_ph)
+            sys_p = direct.director_system(False)  # no images: the director never asks for a photo
             usr_p = direct.director_prompt(script, sp.scenes_of(script), mood)
             from pipeline import presets as _presets
             _guide = _presets.guide((b.get("style") or {}).get("preset"))
@@ -406,7 +402,7 @@ def render():
 
     def work():
         try:
-            res = produce(script, style, b.get("voice_id", ""), str(OUT / jid), engine=b.get("engine"), photos=b.get("photos"),
+            res = produce(script, style, b.get("voice_id", ""), str(OUT / jid), engine=b.get("engine"),
                           log=lambda m: job["log"].append(m),
                           progress=lambda f: (job.__setitem__("progress", round(f, 3)), job.__setitem__("warnings", get_last_warnings())))
             res["warnings"] = get_last_warnings()  # every fallback the pipeline took, visible to the UI
