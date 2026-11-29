@@ -209,7 +209,7 @@ def scene_beats(scene, words, dur_frames, geo, hook_first=None, photo=None, degr
 
 
 # a distance the narration states ("2,440 كم", "٥٠٠ كيلومتر"): shown on the scene's route, never computed
-_KM = re.compile(r"[\d٠-٩][\d٠-٩,.،]*\s*(?:(?:ألف|آلاف)\s*)?(?:كيلومتر(?:ات)?|كيلو متر|كم)(?![؀-ۿ])")
+_KM = re.compile(r"[\d٠-٩][\d٠-٩,.،]*\s*(?:(?:ألف|آلاف)\s*)?(?:كيلومتر(?:ات)?|كيلو متر|كلم|كم)(?![؀-ۿ])")
 
 
 def _route_label(overlay, narration):
