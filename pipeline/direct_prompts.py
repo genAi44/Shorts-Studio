@@ -77,11 +77,20 @@ VISUAL_CRAFT = """
 - Visual honesty: never invent places or numbers; maps are for real places only and numbers come from the script only.
 - Forbidden: generic shapes (circles, triangles, glowing balls) as a substitute for meaning, repeating the same descriptive words in more than one concept, and any scene that could serve another video unchanged."""
 
+MAP_ONLY_RULES = """
+
+## Map-video rule (mandatory, overrides the variety rules): this channel makes map videos only. Every beat of every scene has kind
+"map", "map_pin" or "area_map" of a real place the sentence (or its scene) names: the whole country/region as "map", exact cities
+and landmarks as "map_pin", areas and size comparisons as "area_map". Vary the view between neighbouring scenes (zoom level,
+highlighted countries, pins, camera), never the kind. No photo, chart, text or drawn scene."""
+
+
 def director_system(photos=True):
+    from .config import map_only
     from .director_plan import LANGUAGE_CONTRACT
     from .skills import DIRECTOR_SKILLS, skills_block
     pb = f"\n## Motion playbook:\n{_PLAYBOOK}\n\n" if _PLAYBOOK else ""
-    return LANGUAGE_CONTRACT + "\n\n" + pb + DIRECTOR_SYSTEM + VISUAL_CRAFT + AREA_RULES + (PHOTO_RULES if photos else "") + skills_block(DIRECTOR_SKILLS)
+    return LANGUAGE_CONTRACT + "\n\n" + pb + DIRECTOR_SYSTEM + VISUAL_CRAFT + AREA_RULES + (PHOTO_RULES if photos and not map_only() else "") + (MAP_ONLY_RULES if map_only() else "") + skills_block(DIRECTOR_SKILLS)
 
 def director_prompt(script, scenes, mood=""):
     items = []

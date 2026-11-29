@@ -2,6 +2,14 @@
 import pipeline.direct as direct  # noqa: F401  (import order: direct_apply is a split module of direct)
 from pipeline.direct_apply import MAX_CUSTOM_RUN, variety_reasons
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _mixed_mode(monkeypatch):
+    monkeypatch.setenv("MAP_ONLY", "0")
+
+
 IDS = ["hook", "lead", "body1", "open_loop1", "body2", "open_loop2", "body3", "cta"]
 C, P, M = [{"kind": "custom_scene"}], [{"kind": "photo"}], [{"kind": "map"}]
 
