@@ -62,3 +62,13 @@ def test_route_label_only_from_the_narration():
                        ("كم عدد السكان؟", None), ("بعد 300 كمية", None)):
         o = two(); _route_label(o, text); assert o.get("route_label") == want, text
     o = {"waypoints": [{}]}; _route_label(o, "تبعد 2,440 كم"); assert "route_label" not in o  # no route, no label
+
+
+def test_map_stickers_come_from_the_words():
+    from pipeline import map_stickers
+    o = {"viewport": {"w": 840, "h": 520}, "waypoints": [{"x": 100, "y": 80, "trigger_frame": 0}, {"x": -900, "y": 50, "trigger_frame": 30}]}
+    words = [{"t": t, "s": i * 0.5} for i, t in enumerate("يعيش مئة مليون نسمة وفي 1869 مرت السفن ثم ذهب".split())]
+    map_stickers.attach(o, words)
+    assert [s["emoji"] for s in o["stickers"]] == ["1f465", "2693"]          # "ذهب" (went) is not gold
+    assert all(s["x"] == 100 for s in o["stickers"])                            # never on a place outside the frame
+    assert o["years"] == [{"text": "1869", "trigger_frame": 72}]
