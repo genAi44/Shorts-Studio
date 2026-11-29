@@ -186,7 +186,6 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
     if facts_data and facts_data.get("sources"):
         sources_text = "\n".join(f"• {src}" for src in facts_data["sources"])
         script["description"] = (script["description"] + "\n\nالمصادر الموثقة:\n" + sources_text).strip()
-    media_rep = m.reports if (engine == "remotion" and m) else []
     facts_count = facts_data.get("count", len(facts_data.get("sources", []))) if facts_data else 0
     sources_list = facts_data.get("sources", []) if facts_data else []
     meta = {
@@ -198,7 +197,6 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
         "style": style["name"],
         "engine": engine,
         "credits": credits,
-        "media_report": media_rep,
         "facts_count": facts_count,
         "sources": sources_list,
     }
