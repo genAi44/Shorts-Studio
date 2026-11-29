@@ -41,6 +41,8 @@ export type MapViewportProps = {
 };
 
 const CITY_KINDS = new Set(['capital', 'city', 'landmark']);
+/** Places shown as a big name on the land/sea itself (satellite maps): no pin. */
+const AREA_KINDS = new Set(['country', 'continent', 'ocean', 'sea', 'region', 'empire', 'globe']);
 
 const hash = (s: string) => {
   let h = 2166136261;
@@ -52,6 +54,27 @@ const bez = (p0: number, c: number, p1: number, t: number) => (1 - t) * (1 - t) 
 
 /** Teardrop marker, tip at (0,0). */
 const PIN_PATH = 'M0 0 C-9 -12 -15 -20 -15 -28 A15 15 0 1 1 15 -28 C15 -20 9 -12 0 0 Z';
+
+/** Satellite maps: the place name in big white type with a dark outline, on the land (areas) or beside the pin (cities). */
+const BoldLabel: React.FC<{wp: MapWaypoint; area: boolean; lp: number; z: number; font: string; bounds: number[]; vh: number}> = ({wp, area, lp, z, font, bounds, vh}) => {
+  const name = wp.name_ar || '';
+  if (!name || lp < 4) return null;
+  const k = Math.min(1, (lp - 4) / 8);
+  const pop = 0.82 + 0.18 * (1 - Math.pow(1 - k, 3));
+  const fs = (area ? Math.max(24, Math.min(54, 420 / Math.max(5, name.length))) : 25) / z;  // area names dominate, city names read beside the pin
+  const half = name.length * fs * 0.19 + 14 / z;  // measured: bold Arabic runs ~0.32 fs per character
+  const [x0, x1, y0, y1] = bounds;
+  const x = Math.max(x0 + half, Math.min(x1 - half, wp.x));
+  const y0p = area ? wp.y : wp.y > vh * 0.45 ? wp.y - 50 / z : wp.y + 30 / z;
+  const y = Math.max(y0 + fs, Math.min(y1 - fs, y0p));
+  return (
+    <text x={x} y={y} textAnchor="middle" dominantBaseline="middle" direction="rtl" fontFamily={font} fontWeight={900} fontSize={fs}
+      fill="#ffffff" stroke="#0a1520" strokeWidth={fs * 0.18} strokeLinejoin="round" paintOrder="stroke" opacity={k}
+      transform={`translate(${x} ${y}) scale(${pop.toFixed(3)}) translate(${-x} ${-y})`} style={{letterSpacing: 0}}>
+      {name}
+    </text>
+  );
+};
 
 const Defs: React.FC<{uid: string; c: Colors; seed: number}> = ({uid, c, seed}) => (
   <defs>
@@ -110,6 +133,9 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
   const cityFocus = CITY_KINDS.has(active.kind);
   const regionFocus = active.kind === 'continent';
   const local = Math.max(0, frame - active.trigger_frame);
+  // the stage svg is slice-fit (1080 wide): only the centre of the viewBox is on screen -> visible bounds in map units
+  const fit = Math.max(1080 / p.vw, p.height / p.vh), ox = (p.vw - 1080 / fit) / 2, oy = (p.vh - p.height / fit) / 2;
+  const x0 = (ox - cam.tx) / z, x1 = (p.vw - ox - cam.tx) / z, y0 = (oy - cam.ty) / z, y1 = (p.vh - oy - cam.ty) / z;
 
   // visible region in map coordinates (terrain texture is only generated for what is on screen)
   const vx = -cam.tx / z, vy = -cam.ty / z, vwz = p.vw / z, vhz = p.vh / z;
@@ -290,9 +316,6 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
             const a = Math.min(1, (local - 34) / 8);
             const w = 320 / z, h = 52 / z;
             const half = (40 + 13 * p.routeLabel.length) / z;  // keep the pill inside the visible frame
-            // the stage svg is slice-fit (1080 wide): only the centre of the viewBox is on screen
-            const fit = Math.max(1080 / p.vw, p.height / p.vh), ox = (p.vw - 1080 / fit) / 2, oy = (p.vh - p.height / fit) / 2;
-            const x0 = (ox - cam.tx) / z, x1 = (p.vw - ox - cam.tx) / z, y0 = (oy - cam.ty) / z, y1 = (p.vh - oy - cam.ty) / z;
             const mx = Math.max(x0 + half, Math.min(x1 - half, bez(prevWp!.x, route.cx, active.x, 0.5)));
             const my = Math.max(y0 + h, Math.min(y1 - h, bez(prevWp!.y, route.cy, active.y, 0.5)));
             return (
@@ -328,20 +351,24 @@ const World: React.FC<{p: MapViewportProps; cam: MapCam; seed: number; isLens?: 
         const above = wp.y > p.vh * 0.45;
         const labelX = Math.max(-cam.tx / z + 8 / z, Math.min(-cam.tx / z + p.vw / z - badgeW - 8 / z, wp.x - badgeW / 2));
         const labelY = above ? wp.y - 62 / z - badgeH : wp.y + 14 / z;
+        const areaName = colors.sat && AREA_KINDS.has(wp.kind);
         return (
           <g key={wp.id}>
-            {current && lp > 6 && (
+            {colors.sat && current && !isLens && <BoldLabel wp={wp} area={areaName} lp={lp} z={z} font={p.font} bounds={[x0, x1, y0, y1]} vh={p.vh} />}
+            {!areaName && current && lp > 6 && (
               <>
                 <circle cx={wp.x} cy={wp.y} r={(10 + 34 * pulse) / z} fill="none" stroke="#fde047" strokeWidth={2.2 / z} opacity={(1 - pulse) * 0.85} />
                 <circle cx={wp.x} cy={wp.y} r={(10 + 34 * ((pulse + 0.5) % 1)) / z} fill="none" stroke="#fde047" strokeWidth={1.6 / z} opacity={(1 - ((pulse + 0.5) % 1)) * 0.5} />
               </>
             )}
+            {!areaName && <>
             <ellipse cx={wp.x} cy={wp.y} rx={9 * s * Math.min(1, drop)} ry={3.4 * s * Math.min(1, drop)} fill="#000" opacity={0.5} />
             <g transform={`translate(${wp.x} ${(wp.y - lift / z).toFixed(1)}) scale(${s.toFixed(3)})`} filter={`url(#${uid}shadow)`} opacity={Math.min(1, lp / 3)}>
               <path d={PIN_PATH} fill={current ? '#fde047' : '#cbd5e1'} stroke="#040914" strokeWidth={2.2} />
               <circle cx={0} cy={-28} r={6} fill="#040914" />
             </g>
-            {current && !isLens && lp > 8 && (
+            </>}
+            {!colors.sat && current && !isLens && lp > 8 && (
               <foreignObject x={labelX} y={labelY} width={badgeW} height={badgeH} opacity={Math.min(1, (lp - 8) / 6)}>
                 <div dir="rtl" lang="ar" style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(4,10,24,0.92)', border: `1.5px solid ${colors.accent}`, borderRadius: 999, color: '#fde047', fontSize: Math.round(17 / z), fontWeight: 900, fontFamily: p.font, boxShadow: '0 4px 12px rgba(0,0,0,0.65)', whiteSpace: 'nowrap', padding: '0 8px'}}>
                   {wp.name_ar}
