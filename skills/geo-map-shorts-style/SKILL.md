@@ -24,6 +24,10 @@ no satellite photos, no photo cut-outs of people, no real footage inserts. The m
 - Rhythm: a new visual event every 1-3 s.
 - Include at least one deep zoom (continent -> local detail) and end on a wide pull-back (continent or globe) with the route/result still visible.
 - Keep key content inside the centre 80% of the 9:16 frame; captions never cover the key graphic.
+- Number card (overlay on the map, never a separate scene): one giant numeral rolls up to its value, the unit/label sits small beneath, a short accent bar or chip snaps in last; it stays anchored near the place it describes and leaves before the next event.
+- Stamped pin: a teardrop pin drops onto its point with a hard landing (fast ease-in, tiny squash, no bounce loop), then its label appears as a small white tag with a dark outline beside it.
+- Growing route between pins: pins land first, then a dashed line grows along a gentle curve from pin to pin in narration order, one segment per spoken place; the finished line stays visible.
+- Source chip: when a sentence cites a source or year, a small muted chip (source name or year only, no long text) slides in at a corner of the map and fades out after 1-2 s; never a full-screen text card.
 
 ## Script Rules
 - Pick an angle with a map-able surprise: an extreme distance, a danger zone, an odd border or enclave, or "why is X like this on the map".
