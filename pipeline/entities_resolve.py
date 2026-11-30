@@ -214,7 +214,6 @@ def _resolve_terrain(e: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 if row:
                     break
             con.close()
-            del generic
             if row:
                 out.update(geojson=row[0], lat=(row[2] + row[4]) / 2, lon=(row[1] + row[3]) / 2, verified="natural-earth")
                 out["lat"], out["lon"] = (row[2] + row[4]) / 2, (row[1] + row[3]) / 2

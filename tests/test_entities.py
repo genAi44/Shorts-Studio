@@ -183,3 +183,11 @@ def test_adjective_new_is_not_el_jadida():
     """"المدن الجديدة" (the new cities) in an Egypt video pinned El Jadida, Morocco."""
     from pipeline.geo import detect_city_in_text
     assert detect_city_in_text("الإجابة في المدن الجديدة كالعاصمة الإدارية")[0] != "الجديدة"
+
+
+@needs_geodb
+def test_rivers_and_lakes_resolve_to_natural_earth_shapes():
+    """A dangling `del` inside the try once raised NameError there and silently sent every river to the approximate fallback."""
+    from pipeline.entities_resolve import _resolve_terrain
+    r = _resolve_terrain({"scale": "river", "name_en": "Nile", "name_ar": "النيل", "lat": 26, "lon": 31})
+    assert r["verified"] == "natural-earth" and r["geojson"]
