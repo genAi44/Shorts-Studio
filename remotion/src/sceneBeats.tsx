@@ -7,8 +7,8 @@
 import React, {useId, useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import {useTheme, rgba} from './theme';
-import {clamp01, enterStyle, useFont, useIdle, useProgress, useSpring} from './hooks';
-import {BEAT_ZONE, CAPTION_ZONE} from './layout';
+import {clamp01, enterStyle, useFont, useProgress, useSpring} from './hooks';
+import {BEAT_ZONE} from './layout';
 import type {Beat} from './types';
 export {MysterySceneBeat} from './sceneBeatsMystery';
 

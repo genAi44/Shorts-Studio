@@ -7,7 +7,7 @@ import {Flag} from './flag';
 import type {BadgePrimitive, CounterPrimitive, GaugePrimitive, GenCtx, PathPrimitive, ShapePrimitive} from './generativeCanvas';
 
 export const renderShape = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, wrap} = ctx;
   const s = el as ShapePrimitive;
   const w = s.w ?? 120;
   const h = s.h ?? w;
@@ -88,7 +88,7 @@ export const renderShape = (ctx: GenCtx): React.ReactNode => {
 };
 
 export const renderPath = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, progress} = ctx;
   const p = el as PathPrimitive;
   let pathD = p.d || '';
   const color = p.stroke || accent;
@@ -150,7 +150,7 @@ export const renderPath = (ctx: GenCtx): React.ReactNode => {
 };
 
 export const renderBadge = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, wrap} = ctx;
   const b = el as BadgePrimitive;
   const pad = b.size === 'lg' ? '16px 32px' : b.size === 'sm' ? '8px 18px' : '12px 24px';
   const fSize = b.size === 'lg' ? 30 : b.size === 'sm' ? 22 : 26;
@@ -187,7 +187,7 @@ export const renderBadge = (ctx: GenCtx): React.ReactNode => {
 };
 
 export const renderCounter = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, progress, wrap} = ctx;
   const c = el as CounterPrimitive;
   const rawFrom = Number(c.from ?? 0);
   const fromVal = Number.isFinite(rawFrom) ? rawFrom : 0;
@@ -247,7 +247,7 @@ export const renderCounter = (ctx: GenCtx): React.ReactNode => {
 };
 
 export const renderGauge = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, progress, wrap} = ctx;
   const g = el as GaugePrimitive;
   const currentPct = Math.round(g.value * progress);
   const barW = g.width ?? 480;
@@ -346,7 +346,7 @@ export const renderGauge = (ctx: GenCtx): React.ReactNode => {
 };
 
 export const renderConnector = (ctx: GenCtx): React.ReactNode => {
-  const {el, frame, fps, accent, settled, x, y, progress, opacity, transform, loopStyle, wrap} = ctx;
+  const {el, accent, progress} = ctx;
   const conn = el as any;
   const color = conn.color || accent;
   const strokeW = conn.strokeWidth ?? 3;

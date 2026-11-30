@@ -1,14 +1,9 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { evolvePath } from '@remotion/paths';
+import { interpolate, spring } from 'remotion';
 import { Icon } from './icons';
 import { Emoji } from './emoji';
 import { Flag } from './flag';
 import { LottieVisual } from './lottie';
-import { useTheme, rgba } from './theme';
-import { BEAT_ZONE, CANVAS_FIT_BOX } from './layout';
-import { useFont } from './hooks';
-import { DYNAMIC_SCENE_REGISTRY } from './generated/DynamicScenes';
 import {renderBadge, renderConnector, renderCounter, renderGauge, renderPath, renderShape} from './generativePrimitives';
 export {renderBadge, renderConnector, renderCounter, renderGauge, renderPath, renderShape} from './generativePrimitives';
 export {CanvasMoodBackground, CustomSvgIllustrationLayer} from './generativeLayers';

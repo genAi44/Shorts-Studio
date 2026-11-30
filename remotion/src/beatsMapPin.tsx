@@ -3,7 +3,7 @@ import React from 'react';
 import {AbsoluteFill, staticFile, useCurrentFrame} from 'remotion';
 import {SafeImg} from './SafeImg';
 import {ArrowFlow, FireSparks, GlowText, MapOverlay} from './fx';
-import {useFont, useProgress, useSpring} from './hooks';
+import {useProgress, useSpring} from './hooks';
 import {rgba, useTheme} from './theme';
 import {BEAT_ZONE} from './layout';
 import {Beat} from './types';
@@ -31,7 +31,6 @@ export const PinRipple: React.FC<{x: number; y: number; color: string; delay?: n
 
 export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
-  const frame = useCurrentFrame();
   const region = beat.region || 'egypt';
   const points = (beat.points || [
     {name: 'المدينة', x: 540, y: 870},
@@ -154,7 +153,6 @@ export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
 
 export const TimelineCardBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
-  const font = useFont();
   const items: any[] = (beat.items || [
     {year: '٦٤١ م', label: 'الفتح وتأسيس الفسطاط', icon: 'icons/history/castle.svg'},
     {year: '٩٦٩ م', label: 'بناء القاهرة المعزية', icon: 'icons/building/mosque.svg'},

@@ -1,9 +1,9 @@
-import React, {useId} from 'react';
-import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import React from 'react';
+import {AbsoluteFill} from 'remotion';
 import {Icon} from './icons';
 import {Flag} from './flag';
-import {useFont, useProgress, useSpring} from './hooks';
-import {on, rgba, useTheme} from './theme';
+import {useFont, useProgress} from './hooks';
+import {rgba, useTheme} from './theme';
 import {Beat} from './types';
 export {DotMatrixPopulationBeat, FrontlineClashBeat, MacroZoomGlobeBeat, MoneyWaterfallBeat, SubsurfaceMineBeat} from './visualStoryBeatsMore';
 
@@ -13,8 +13,6 @@ export {DotMatrixPopulationBeat, FrontlineClashBeat, MacroZoomGlobeBeat, MoneyWa
 export const VersusBattleBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
   const font = useFont();
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
 
   const title = String(beat.title || 'مقارنة القوى');
   const rawLeft = (beat.left || {}) as any;
@@ -119,10 +117,7 @@ export const VersusBattleBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 2. <AnimatedRouteBeat /> — مسار القصة والرحلة الجغرافية
 // ============================================================================
 export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
 
   const title = String(beat.title || 'مسار الانتقال التاريخي');
   const fromCity = String(beat.from_city || 'سوكري');
@@ -186,7 +181,6 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 3. <BalanceMeterBeat /> — ميزان القوى والاستفتاء (Gauge & Tug-of-War)
 // ============================================================================
 export const BalanceMeterBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'ميزان القوى والخيارات');
@@ -237,7 +231,6 @@ export const BalanceMeterBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 4. <DeepTimeSliderBeat /> — شريط القرون والزمن المتسارع
 // ============================================================================
 export const DeepTimeSliderBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'قفزة عبر القرون والتاريخ');

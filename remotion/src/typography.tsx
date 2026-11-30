@@ -6,8 +6,6 @@ import * as TajawalFont from '@remotion/google-fonts/Tajawal';
 import * as AmiriFont from '@remotion/google-fonts/Amiri';
 import * as InterFont from '@remotion/google-fonts/Inter';
 import * as MontserratFont from '@remotion/google-fonts/Montserrat';
-import {formatChartNumber} from './charts';
-import type {TypographyComponentSpec} from './schema';
 export {BulletListReveal, StatCallout, StyledCaption, TypographyVisual} from './typographyMore';
 
 // Curated Arabic + English Font Pairings (`@remotion/google-fonts` metadata + local fallback families)

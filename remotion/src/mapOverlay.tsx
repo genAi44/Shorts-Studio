@@ -213,9 +213,6 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   const lensCam = {tx: lensC.cx - camX * camZoom, ty: lensC.cy - camY * camZoom, z: camZoom};
 
   // Sonar pulse around active pin
-  const pulsePhase = ((frame - activeWp.trigger_frame) % 36) / 36;
-  const pulseRadius = interpolate(pulsePhase, [0, 1], [9, 36]);
-  const pulseAlpha = interpolate(pulsePhase, [0, 1], [0.88, 0]);
 
   const slotName = effectiveMode === 'split-bottom' ? 'STAGE_B' : effectiveMode === 'full-stage' ? 'FULL_STAGE' : 'HUD';
   const posStyle: React.CSSProperties =

@@ -1,13 +1,8 @@
-import React, {useContext, useId} from 'react';
+import React, {useContext} from 'react';
 
-import {AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {SafeImg} from './SafeImg';
-import {ArrowFlow, CaptionScrim, FireSparks, FloatBadge, GlowText, MapOverlay, Particles} from './fx';
-import {CameraRig, ParallaxLayer, SvgZoomIn, useCameraShake} from './camera';
-import {AnimatedMetric} from './metrics';
+import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {useCameraShake} from './camera';
 
-import {Icon} from './icons';
-import {Flag} from './flag';
 import {SceneVisualsLayer} from './visualLayer';
 import {SlotContainer} from './layoutEngine';
 import {ChartVisual} from './charts';
@@ -28,17 +23,17 @@ import {GenerativeCanvasBeat} from './generativeCanvas';
 import {AreaMapBeat} from './areaMap';
 import {DYNAMIC_SCENE_REGISTRY} from './generated/DynamicScenes';
 
-import {clamp01, enterStyle, EnterKind, Pop, useFont, useIdle, useProgress, useSpring} from './hooks';
+import {clamp01} from './hooks';
 
 import {Headline} from './text';
 
-import {AccentShapes, PhotoBeat, isAlt, useFont2} from './photo';
+import {PhotoBeat} from './photo';
 import {CitySceneBeat, ArchitectureBeat, MysterySceneBeat} from './sceneBeats';
 import {YearCounterBeat, PersonCardBeat} from './entityBeats';
 import {AuthoredBeat} from './authoredBeat';
 
-import {MapLayoutCtx, MotionCtx, on, rgba, useTheme} from './theme';
-import {BEAT_ZONE, CAPTION_ZONE, HEADLINE_ZONE, SAFE_BOTTOM, SAFE_TOP, SCENE_FIT} from './layout';
+import {MapLayoutCtx, rgba, useTheme} from './theme';
+import {SCENE_FIT} from './layout';
 import {Beat, RGB} from './types';
 import {LineChartBeat, PieChartBeat} from './beatsChartsB';
 import {ElevationProfileBeat, StatRingV2Beat} from './beatsChartsA';

@@ -153,9 +153,6 @@ export const GlowText: React.FC<{
 }> = ({children, fontSize = 64, color, gold = true, style}) => {
   const theme = useTheme();
 
-  const goldGradient =
-    'linear-gradient(180deg, #FFF6D1 0%, #F5C542 25%, #D4AF37 55%, #8B6508 100%)';
-  const normalGradient = `linear-gradient(180deg, #FFFFFF 0%, ${rgba(theme.p.text, 0.9)} 100%)`;
 
   return (
     <div

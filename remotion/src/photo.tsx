@@ -6,15 +6,12 @@ import {Icon} from './icons';
 
 import {clamp01, enterStyle, useIdle, useProgress, useSpring} from './hooks';
 
-import {MapLayoutCtx, MotionCtx, rgba, useTheme} from './theme';
-import {BEAT_ZONE} from './layout';
+import {MotionCtx, rgba, useTheme} from './theme';
 import {Beat, RGB} from './types';
-import {FireSparks, FloatBadge, MapOverlay} from './fx';
 export {PhotoBeat} from './photoBeat';
 
 
 
-const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
 
 
 
@@ -333,27 +330,6 @@ export const Pic: React.FC<{beat: Beat; fit: 'cover' | 'contain'; style?: CSSPro
 
 
 
-const Duo: React.FC = () => {
-
-  const th = useTheme();
-
-  const dark = th.dark ? th.p.c2 : mix(th.p.text, th.p.c1, 0.1);
-
-  const light = mix(th.p.accent, [255, 255, 255], 0.4);
-
-  return (
-
-    <>
-
-      <div style={{position: 'absolute', inset: 0, background: rgba(dark), mixBlendMode: 'lighten'}} />
-
-      <div style={{position: 'absolute', inset: 0, background: rgba(light), mixBlendMode: 'multiply'}} />
-
-    </>
-
-  );
-
-};
 
 
 

@@ -51,16 +51,6 @@ const prng = (seed: number) => {
 };
 
 // ─── Variant path builder ─────────────────────────────────────────────────────
-/**
- * Falls back gracefully: if the variant file doesn't exist the pipeline
- * generates it; at render time we try hi/mid/lo, then base name.
- */
-const sfxPath = (name: SfxName, variant: Variant): string => {
-  // The pipeline pre-bakes 3 pitch-shifted copies: sfx/{name}_hi.wav, _mid.wav, _lo.wav.
-  // If not present yet, staticFile falls back to sfx/{name}.wav via the browser's 404→base logic.
-  // ponytail: simple string concat, switch to a registry if >20 cues
-  return staticFile(`sfx/${name}_${variant}.wav`);
-};
 
 const sfxBase = (name: SfxName): string => staticFile(`sfx/${name}.wav`);
 
@@ -137,28 +127,7 @@ export const buildSfxEvents = (spec: Spec): SfxEvent[] => {
 };
 
 // ─── Duck envelope loader ─────────────────────────────────────────────────────
-/**
- * Loads pre-computed duck-envelope.json written by the pipeline.
- * Falls back to constant 1.0 if not present (no ducking).
- * Shape: { gains: number[] } — one value per frame.
- */
-let _duckEnvelope: number[] | null = null;
-let _duckLoaded = false;
 
-const loadDuckEnvelope = (): number[] | null => {
-  if (_duckLoaded) return _duckEnvelope;
-  _duckLoaded = true;
-  try {
-    // In Remotion, staticFile() can't be fetched synchronously;
-    // the pipeline writes duck-envelope.json which the pipeline imports inline.
-    // Components that need ducking import the envelope via a prop or context.
-    // ponytail: async load via useEffect is off-limits in pure-frame functions;
-    // accept envelope as a prop instead.
-    return null;
-  } catch {
-    return null;
-  }
-};
 
 // ─── SoundDesignLayer ─────────────────────────────────────────────────────────
 export const SoundDesignLayer: React.FC<{
@@ -214,7 +183,7 @@ export const SfxCue: React.FC<{
   at: number;
   volume?: number;
   variant?: Variant;
-}> = ({name, at, volume = 0.18, variant = 'mid'}) => (
+}> = ({name, at, volume = 0.18}) => (
   <Sequence from={at} durationInFrames={SFX_LEN[name] + 6} layout="none" name={`cue:${name}`}>
     <Audio src={sfxBase(name)} volume={volume} />
   </Sequence>
