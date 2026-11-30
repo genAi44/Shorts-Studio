@@ -25,9 +25,8 @@ REM_GEN = ROOT / "remotion" / "src" / "generated"
 def ensure_dirs():
     for d in [
         PKG_ASSETS / "lottie",
-        PKG_ASSETS / "emoji" / "svg",
-        PKG_ASSETS / "flags" / "4x3",
-        PKG_ASSETS / "flags" / "1x1",
+        PKG_ASSETS / "emoji",
+        PKG_ASSETS / "flags",
         PKG_ASSETS / "icons",
         REM_PUBLIC / "lottie",
         REM_PUBLIC / "emoji",
@@ -195,8 +194,7 @@ def build_emoji_library():
     for em in EMOJI_DEFS:
         code = em["code"]
         fname = f"{code}.svg"
-        for dest in (PKG_ASSETS / "emoji" / "svg" / fname, REM_PUBLIC / "emoji" / fname):
-            dest.write_text(em["svg"], encoding="utf-8")
+        (REM_PUBLIC / "emoji" / fname).write_text(em["svg"], encoding="utf-8")  # packages/assets keeps only the catalogs
         catalog.append({
             "char": em["char"],
             "code": code,
@@ -230,7 +228,6 @@ def build_flags_library():
             if not src_ratio.exists():
                 continue
             for svg_file in src_ratio.glob("*.svg"):
-                shutil.copy2(svg_file, PKG_ASSETS / "flags" / ratio / svg_file.name)
                 shutil.copy2(svg_file, REM_PUBLIC / "flags" / ratio / svg_file.name)
                 copied_count += 1
 
