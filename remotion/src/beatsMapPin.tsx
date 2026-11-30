@@ -153,11 +153,7 @@ export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
 
 export const TimelineCardBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
-  const items: any[] = (beat.items || [
-    {year: '٦٤١ م', label: 'الفتح وتأسيس الفسطاط', icon: 'icons/history/castle.svg'},
-    {year: '٩٦٩ م', label: 'بناء القاهرة المعزية', icon: 'icons/monument/mosque.svg'},
-    {year: '١٨٠٥ م', label: 'عصر محمد علي وتحديث العاصمة', icon: 'icons/crown/crown-gold.svg'},
-  ]).slice(0, 4);
+  const items: any[] = (beat.items || []).slice(0, 4);
 
   const lineProgress = useProgress(0.1, 1.2);
   const totalH = items.length * 200;
