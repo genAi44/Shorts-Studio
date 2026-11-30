@@ -127,10 +127,10 @@ def mention_from_entity(e: Dict[str, Any], words: List[Dict[str, Any]]) -> List[
             lat, lon = float(side.get("lat", 0.0)), float(side.get("lon", 0.0))
             out.append(mk("city", "طرف", str(side.get("name_ar") or ""), "", lat, lon, token, nth=i, scale="city", arrow="attack"))
         return out
-    if t == "empire":
-        hh, hw = 7.0, 10.0
-        return [mk("empire", "إمبراطورية", e["name_ar"], e.get("name_en") or "", float(e["lat"]), float(e["lon"]), token, scale="region",
-                   extent=[(float(e["lat"]) - hh, float(e["lon"]) - hw), (float(e["lat"]) + hh, float(e["lon"]) + hw)],
+    if t == "empire":  # sized by its own bbox (entities_resolve.empire_bbox): a disc at the capital read as the modern country
+        lat, lon, hh, hw = ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, (bb[2] - bb[0]) / 2, (bb[3] - bb[1]) / 2) if (bb := e.get("bbox")) else (float(e["lat"]), float(e["lon"]), 7.0, 10.0)
+        return [mk("empire", "إمبراطورية", e["name_ar"], e.get("name_en") or "", lat, lon, token, scale="region",
+                   extent=[(lat - hh, lon - hw), (lat + hh, lon + hw)],
                    feature={"shape": "area", "half_h": hh, "half_w": hw, "approx": True})]
     return []
 

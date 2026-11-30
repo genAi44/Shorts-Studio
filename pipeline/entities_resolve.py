@@ -28,6 +28,16 @@ _RATE = threading.Lock()
 _LAST_NOMINATIM = [0.0]
 
 
+def empire_bbox(b: Any) -> Optional[List[float]]:
+    """[south, west, north, east] from the model, or None when missing / not a sane box."""
+    try:
+        s_, w_, n_, e_ = (float(x) for x in b)
+    except (TypeError, ValueError):
+        return None
+    ok = -80 <= s_ < n_ <= 80 and -180 <= w_ < e_ <= 180 and n_ - s_ <= 70 and e_ - w_ <= 160 and (n_ - s_) * (e_ - w_) >= 4
+    return [s_, w_, n_, e_] if ok else None
+
+
 def _nominatim_cache() -> Dict[str, Any]:
     try:
         return json.loads(NOMINATIM_CACHE.read_text(encoding="utf-8"))
@@ -257,6 +267,8 @@ def validate_entity(e: Dict[str, Any], sentence: str, geo: Any = None) -> Option
         out = {**e, "stops": stops} if len(stops) >= 2 else None
     elif t == "empire":
         out = dict(e) if _num(e.get("lat")) is not None and _num(e.get("lon")) is not None else None
+        if out is not None:
+            out["bbox"] = empire_bbox(e.get("bbox"))
     else:  # person, nature
         out = dict(e) if (e.get("name_ar") or e.get("name_en")) else None
     if out is None:

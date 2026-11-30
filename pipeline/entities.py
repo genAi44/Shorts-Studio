@@ -183,7 +183,7 @@ Entity shapes (text = the exact words as written in the sentence, whole words on
  {"type":"quantity","scale":"area|population|height|distance|money|percent","text":"..","value":0,"unit":"..","label_ar":"..","compare":[{"label":"..","value":0}]}
  {"type":"person","text":"..","name_ar":"..","name_en":"..","born":0,"died":0,"role_ar":".."}
  {"type":"nature","scale":"animal|plant|element|organ|phenomenon","text":"..","name_ar":"..","name_en":"..","lat":0,"lon":0}
- {"type":"empire","text":"..","name_ar":"..","name_en":"..","from":0,"to":0,"lat":0,"lon":0}
+ {"type":"empire","text":"..","name_ar":"..","name_en":"..","from":0,"to":0,"lat":0,"lon":0,"bbox":[0,0,0,0]}  (bbox = [south,west,north,east] of its extent at its height, e.g. the Umayyad Caliphate spans Iberia to the Indus; lat/lon = its centre, not its capital)
 Rules: lat/lon in decimal degrees (use your knowledge; they are verified later). Never invent entities that are not in the
 sentence. Spoken numbers must be converted to digits (value). Do not output flags. Every real place gets an entity."""
 
