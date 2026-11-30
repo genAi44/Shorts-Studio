@@ -25,6 +25,15 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="/static")
 app.register_blueprint(llm_bp)  # /api/llm/* routes live in app_llm.py
 JOBS, LOCK = {}, threading.Lock()
+MAX_JOBS = 50  # finished jobs kept in memory (each holds its full log); the video stays in outputs/
+
+
+def add_job(job):
+    """Register a job, dropping the oldest finished ones past MAX_JOBS. Running jobs are never dropped."""
+    with LOCK:
+        JOBS[job["id"]] = job
+        for k in [k for k, j in JOBS.items() if j["state"] != "running"][:max(0, len(JOBS) - MAX_JOBS)]:
+            del JOBS[k]
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 
 
@@ -406,8 +415,7 @@ def render():
         "facts_count": initial_facts_count,
         "warnings": [],
     }
-    with LOCK:
-        JOBS[jid] = job
+    add_job(job)
 
     def work():
         try:
