@@ -5,6 +5,7 @@ import {Flag} from './flag';
 import {useFont, useProgress} from './hooks';
 import {rgba, useTheme} from './theme';
 import {Beat} from './types';
+import {numOf} from './visualStoryBeatsMore';
 export {DotMatrixPopulationBeat, FrontlineClashBeat, MacroZoomGlobeBeat, MoneyWaterfallBeat, SubsurfaceMineBeat} from './visualStoryBeatsMore';
 
 // ============================================================================
@@ -122,10 +123,10 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const title = String(beat.title || 'مسار الانتقال التاريخي');
   const fromCity = String(beat.from_city || 'سوكري');
   const toCity = String(beat.to_city || 'لاباز');
-  const distanceKm = Number(beat.distance_km || 560);
+  const distanceKm = numOf(beat.distance ?? beat.distance_km);
 
   const prog = useProgress(0.2, 1.4);
-  const curKm = Math.round(distanceKm * Math.min(1, prog));
+  const curKm = Math.round((distanceKm ?? 0) * Math.min(1, prog));
 
   // Curved trajectory from City A (bottom right) to City B (top left)
   const P0 = {x: 820, y: 1140};
@@ -157,7 +158,7 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
         <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #38bdf8', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
           📍 {fromCity}
         </div>
-        <span style={{fontSize: 22, color: '#94a3b8', marginTop: 4}}>نقطة الانطلاق (0 كم)</span>
+        <span style={{fontSize: 22, color: '#94a3b8', marginTop: 4}}>نقطة الانطلاق{distanceKm !== null ? ' (0 كم)' : ''}</span>
       </div>
 
       {/* Destination City Node */}
@@ -165,14 +166,14 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
         <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #f5c542', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
           🏛️ {toCity}
         </div>
-        <span style={{fontSize: 22, color: '#f5c542', marginTop: 4}}>المقر الجديد ({distanceKm} كم)</span>
+        <span style={{fontSize: 22, color: '#f5c542', marginTop: 4}}>الوجهة{distanceKm !== null ? ` (${distanceKm} كم)` : ''}</span>
       </div>
 
       {/* Moving Distance HUD Counter */}
-      <div style={{position: 'absolute', left: curX + 32, top: curY - 50, padding: '8px 20px', borderRadius: 18, background: 'rgba(8,12,24,0.95)', border: '2px solid #f5c542', boxShadow: '0 0 24px rgba(245,197,66,0.5)', display: 'inline-flex', alignItems: 'baseline', gap: 6, direction: 'ltr'}}>
+      {distanceKm !== null && <div style={{position: 'absolute', left: curX + 32, top: curY - 50, padding: '8px 20px', borderRadius: 18, background: 'rgba(8,12,24,0.95)', border: '2px solid #f5c542', boxShadow: '0 0 24px rgba(245,197,66,0.5)', display: 'inline-flex', alignItems: 'baseline', gap: 6, direction: 'ltr'}}>
         <span style={{...font, fontSize: 44, fontWeight: 900, color: '#f5c542'}}>{curKm.toLocaleString('en-US')}</span>
         <span style={{fontSize: 24, fontWeight: 700, color: '#cbd5e1'}}>كم</span>
-      </div>
+      </div>}
     </AbsoluteFill>
   );
 };
@@ -184,12 +185,12 @@ export const BalanceMeterBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const font = useFont();
 
   const title = String(beat.title || 'ميزان القوى والخيارات');
-  const labelA = String(beat.label_a || (beat as any).leftLabel || (beat as any).left?.title || (beat as any).left?.name || 'الطرف الأول');
-  const labelB = String(beat.label_b || (beat as any).rightLabel || (beat as any).right?.title || (beat as any).right?.name || 'الطرف الثاني');
-  const targetPct = Number(beat.pct || (beat as any).leftWeight || 50); // Percent skew to side A
+  const labelA = String(beat.label_a || beat.left_label || (beat as any).leftLabel || (beat as any).left?.title || (beat as any).left?.name || 'الطرف الأول');
+  const labelB = String(beat.label_b || beat.right_label || (beat as any).rightLabel || (beat as any).right?.title || (beat as any).right?.name || 'الطرف الثاني');
+  const targetPct = numOf(beat.left_weight ?? beat.pct ?? (beat as any).leftWeight); // Percent skew to side A
 
   const prog = useProgress(0.2, 1.3);
-  const curPct = Math.round(50 + (targetPct - 50) * Math.min(1, prog));
+  const curPct = Math.round(50 + ((targetPct ?? 50) - 50) * Math.min(1, prog));
   const tiltDeg = (curPct - 50) * 0.9;
 
   return (
@@ -212,14 +213,14 @@ export const BalanceMeterBeat: React.FC<{beat: Beat}> = ({beat}) => {
           <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '24px 36px', borderRadius: 28, background: 'rgba(11,18,32,0.92)', border: '3px solid #f5c542', width: 380}}>
             <Icon name="lucide:scale" size={48} color="#f5c542" />
             <span style={{...font, fontSize: 34, fontWeight: 900, color: '#f8fafc', textAlign: 'center'}}>{labelA}</span>
-            <span style={{fontSize: 68, fontWeight: 900, color: '#f5c542'}}>{curPct}%</span>
+            {targetPct !== null && <span style={{fontSize: 68, fontWeight: 900, color: '#f5c542'}}>{curPct}%</span>}
           </div>
 
           {/* Side B Pan */}
           <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '24px 36px', borderRadius: 28, background: 'rgba(11,18,32,0.92)', border: '3px solid #38bdf8', width: 380}}>
             <Icon name="lucide:scale" size={48} color="#38bdf8" />
             <span style={{...font, fontSize: 34, fontWeight: 900, color: '#f8fafc', textAlign: 'center'}}>{labelB}</span>
-            <span style={{fontSize: 68, fontWeight: 900, color: '#38bdf8'}}>{100 - curPct}%</span>
+            {targetPct !== null && <span style={{fontSize: 68, fontWeight: 900, color: '#38bdf8'}}>{100 - curPct}%</span>}
           </div>
         </div>
       </div>
@@ -234,13 +235,13 @@ export const DeepTimeSliderBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const font = useFont();
 
   const title = String(beat.title || 'قفزة عبر القرون والتاريخ');
-  const rawEras = (beat as any).eras || [];
-  const startYear = Number(beat.start_year || (rawEras[0]?.year ? String(rawEras[0].year).replace(/\D/g, '') : 1000) || 1000);
-  const endYear = Number(beat.end_year || (rawEras.length ? String(rawEras[rawEras.length - 1].year).replace(/\D/g, '') : 2000) || 2024);
-  const eventLabel = String(beat.event_label || rawEras[0]?.name || beat.title || 'محطة تاريخية بارزة');
+  const rawEras = (beat as any).eras || beat.items || [];
+  const startYear = numOf(beat.from_year ?? beat.start_year ?? rawEras[0]?.year);
+  const endYear = numOf(beat.to_year ?? beat.end_year ?? rawEras[rawEras.length - 1]?.year);
+  const eventLabel = String(beat.event_label || beat.milestone || beat.era_label || rawEras[0]?.name || rawEras[0]?.label || beat.title || 'محطة تاريخية بارزة');
 
   const prog = useProgress(0.2, 1.4);
-  const curYear = Math.round(startYear + (endYear - startYear) * Math.min(1, prog));
+  const curYear = startYear !== null && endYear !== null ? Math.round(startYear + (endYear - startYear) * Math.min(1, prog)) : (endYear ?? startYear);
 
   return (
     <AbsoluteFill style={{direction: 'rtl', padding: 48, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
@@ -249,12 +250,12 @@ export const DeepTimeSliderBeat: React.FC<{beat: Beat}> = ({beat}) => {
       </div>
 
       {/* Speedometer Odometer Year Display */}
-      <div style={{marginTop: 70, padding: '24px 60px', borderRadius: 36, background: 'rgba(8,12,24,0.94)', border: '3.5px solid #f5c542', boxShadow: '0 0 45px rgba(245,197,66,0.4)', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+      {curYear !== null && <div style={{marginTop: 70, padding: '24px 60px', borderRadius: 36, background: 'rgba(8,12,24,0.94)', border: '3.5px solid #f5c542', boxShadow: '0 0 45px rgba(245,197,66,0.4)', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
         <span style={{fontSize: 26, color: '#94a3b8', fontWeight: 700}}>السنة الحاسمة</span>
         <span style={{fontSize: 124, fontWeight: 900, color: '#f5c542', direction: 'ltr', lineHeight: 1.05}}>
           {curYear}
         </span>
-      </div>
+      </div>}
 
       {/* Event Reveal Card at the end of the time leap */}
       {prog > 0.65 && (

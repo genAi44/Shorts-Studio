@@ -6,6 +6,12 @@ import {Flag} from './flag';
 import {useFont, useProgress} from './hooks';
 import {Beat} from './types';
 
+/** First number in a data field ("١٢٠٠ م", "2,500 كم"), or null. Never substitute a made-up default. */
+export const numOf = (v: unknown): number | null => {
+  const m = String(v ?? '').replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[,٬]/g, '').match(/\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+};
+
 // ============================================================================
 // 6. <MacroZoomGlobeBeat /> — الزوم التلسكوبي من العالم إلى الدولة
 // ============================================================================
@@ -54,11 +60,11 @@ export const SubsurfaceMineBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const font = useFont();
 
   const title = String(beat.title || 'ثروات وأسرار باطن الأرض');
-  const targetDepth = Number(beat.depth_m || 1200);
-  const resourceName = String(beat.resource || 'المعادن والموارد الطبيعية');
+  const targetDepth = numOf(beat.depth ?? beat.depth_m);
+  const resourceName = String(beat.mineral || beat.resource || 'المعادن والموارد الطبيعية');
 
   const prog = useProgress(0.2, 1.3);
-  const curDepth = Math.round(targetDepth * Math.min(1, prog));
+  const curDepth = Math.round((targetDepth ?? 0) * Math.min(1, prog));
   const panY = interpolate(prog, [0, 1], [0, -320]);
 
   return (
@@ -81,17 +87,16 @@ export const SubsurfaceMineBeat: React.FC<{beat: Beat}> = ({beat}) => {
           <div style={{position: 'absolute', right: 120, top: 0, bottom: 0, width: 8, background: 'dashed #f5c542', borderRight: '4px dashed #f5c542'}} />
 
           {/* Depth Counter Badge */}
-          <div style={{position: 'absolute', right: 150, top: 220, padding: '16px 28px', borderRadius: 24, background: 'rgba(8,12,24,0.95)', border: '2.5px solid #f5c542', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4}}>
+          {targetDepth !== null && <div style={{position: 'absolute', right: 150, top: 220, padding: '16px 28px', borderRadius: 24, background: 'rgba(8,12,24,0.95)', border: '2.5px solid #f5c542', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4}}>
             <span style={{fontSize: 22, color: '#94a3b8', fontWeight: 700}}>العمق تحت الأرض</span>
             <span style={{fontSize: 64, fontWeight: 900, color: '#f5c542', direction: 'ltr'}}>-{curDepth} م</span>
-          </div>
+          </div>}
 
           {/* Treasure Mineral Ore Vein */}
           <div style={{position: 'absolute', left: 80, bottom: 80, display: 'flex', alignItems: 'center', gap: 18, padding: '20px 32px', borderRadius: 24, background: 'rgba(245,197,66,0.15)', border: '2px solid #f5c542', boxShadow: '0 0 35px rgba(245,197,66,0.4)'}}>
             <Icon name="lucide:gem" size={64} color="#f5c542" />
             <div style={{display: 'flex', flexDirection: 'column'}}>
               <span style={{...font, fontSize: 34, fontWeight: 900, color: '#f8fafc'}}>{resourceName}</span>
-              <span style={{fontSize: 24, color: '#f5c542', marginTop: 4}}>مليارات الأونصات المستخرجة</span>
             </div>
           </div>
         </div>
@@ -107,8 +112,11 @@ export const DotMatrixPopulationBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const font = useFont();
 
   const title = String(beat.title || 'التوزيع السكاني والديموغرافي');
-  const totalLabel = String(beat.total_label || '١٢ مليون نسمة');
-  const highlightPct = Number(beat.highlight_pct || 70); // Percentage highlighted
+  const totalLabel = String(beat.number || beat.total_label || '');
+  const shownPct = numOf(beat.highlight_pct);
+  const hd = numOf(beat.highlighted_dots), td = numOf(beat.total_dots);
+  const highlightPct = shownPct ?? (hd !== null && td ? (hd / td) * 100 : 0);
+  const caption = String(beat.ratio_label || beat.label || '');
 
   const prog = useProgress(0.2, 1.2);
   const totalDots = 60; // 6 rows x 10 cols
@@ -120,9 +128,9 @@ export const DotMatrixPopulationBeat: React.FC<{beat: Beat}> = ({beat}) => {
         {title}
       </div>
 
-      <div style={{marginTop: 20, fontSize: 32, fontWeight: 700, color: '#f5c542'}}>
+      {totalLabel && <div style={{marginTop: 20, fontSize: 32, fontWeight: 700, color: '#f5c542'}}>
         إجمالي السكان: {totalLabel}
-      </div>
+      </div>}
 
       {/* Grid of Dots / Avatars */}
       <div style={{marginTop: 40, display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 14, padding: 32, borderRadius: 32, background: 'rgba(11,18,32,0.92)', border: '2px solid rgba(255,255,255,0.18)'}}>
@@ -150,9 +158,9 @@ export const DotMatrixPopulationBeat: React.FC<{beat: Beat}> = ({beat}) => {
       </div>
 
       {/* Percentage Callout */}
-      <div style={{marginTop: 36, padding: '12px 32px', borderRadius: 20, background: 'rgba(245,197,66,0.2)', border: '2px solid #f5c542', color: '#f8fafc', fontWeight: 800, fontSize: 30}}>
-        {Math.round(highlightPct * Math.min(1, prog))}% يتركزون في المراكز الحضرية
-      </div>
+      {(shownPct !== null || caption) && <div style={{marginTop: 36, padding: '12px 32px', borderRadius: 20, background: 'rgba(245,197,66,0.2)', border: '2px solid #f5c542', color: '#f8fafc', fontWeight: 800, fontSize: 30}}>
+        {shownPct !== null ? `${Math.round(shownPct * Math.min(1, prog))}% ` : ''}{caption}
+      </div>}
     </AbsoluteFill>
   );
 };
@@ -165,12 +173,9 @@ export const MoneyWaterfallBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const frame = useCurrentFrame();
 
   const title = String(beat.title || 'مسار التدفقات المالية والميزانية');
-  const mainBudget = String(beat.total || '١٠٠ مليار $');
-  const streams = beat.streams || [
-    {name: 'تطوير البنية والمدن', pct: '٤٥%', color: '#f5c542'},
-    {name: 'الخدمات والصحة', pct: '٣٠%', color: '#38bdf8'},
-    {name: 'الاحتياطي السيادي', pct: '٢٥%', color: '#34d399'},
-  ];
+  const mainBudget = String(beat.amount || beat.number || beat.total || '');
+  const streams: any[] = beat.streams || (beat.impact_pct || beat.cause
+    ? [{name: String(beat.cause || ''), pct: String(beat.impact_pct || ''), color: '#f5c542'}] : []);
 
   const prog = useProgress(0.2, 1.3);
 
@@ -184,7 +189,7 @@ export const MoneyWaterfallBeat: React.FC<{beat: Beat}> = ({beat}) => {
       <div style={{marginTop: 40, width: 680, padding: '24px 36px', borderRadius: 28, background: 'rgba(11,18,32,0.96)', border: '3.5px solid #f5c542', boxShadow: '0 0 35px rgba(245,197,66,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
           <Icon name="lucide:coins" size={54} color="#f5c542" />
-          <span style={{...font, fontSize: 32, fontWeight: 800, color: '#f8fafc'}}>الميزانية العامة</span>
+          <span style={{...font, fontSize: 32, fontWeight: 800, color: '#f8fafc'}}>{String(beat.label || 'الميزانية العامة')}</span>
         </div>
         <span style={{fontSize: 48, fontWeight: 900, color: '#f5c542'}}>{mainBudget}</span>
       </div>

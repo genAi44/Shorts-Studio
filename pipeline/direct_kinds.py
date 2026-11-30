@@ -4,6 +4,17 @@ from .geo import detect_city_in_text
 from .icons import pick_icons_for_beat
 import re
 from .direct import ICONS, _SPEC_SCHEMA, _add_camera, _num, _s, _words  # noqa: E402
+from .direct_photo import _number_in_text
+
+# Story-beat fields the renderer shows as numbers (visualStoryBeats*.tsx).
+_STORY_NUMBER_FIELDS = ("distance", "left_weight", "from_year", "to_year", "depth", "number", "amount", "impact_pct",
+                        "ratio_label", "label")
+
+
+def _spoken(v, sentence) -> bool:
+    """True if every number in `v` is said in `sentence` (text without digits passes)."""
+    groups = re.findall(r"\d+(?:\.\d+)?", str(v).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")))
+    return all(_number_in_text(g, sentence) for g in groups)
 
 
 def _normalize_beat_area_map(b, bigtext, fallback_text, geo, kind, out, sentence):
@@ -33,7 +44,7 @@ def _normalize_beat_map_pin(b, bigtext, fallback_text, geo, kind, out, sentence)
 def _normalize_beat_timeline_card(b, bigtext, fallback_text, geo, kind, out, sentence):
     items = []
     for it in (b.get("items") or [])[:4]:
-        if isinstance(it, dict):
+        if isinstance(it, dict) and _spoken(it.get("year"), sentence):
             items.append({
                 "year": _s(it.get("year"), 12),
                 "label": _words(it.get("label") or it.get("text"), 6),
@@ -129,6 +140,12 @@ def _normalize_beat_versus_battle(b, bigtext, fallback_text, geo, kind, out, sen
     o = {k: v for k, v in b.items() if k in allowed_story_fields}
     o["kind"] = kind
     o["title"] = _words(b.get("title") or fallback_text, 6)
+    for k in _STORY_NUMBER_FIELDS:
+        if k in o and not _spoken(o[k], sentence):
+            del o[k]
+    if isinstance(o.get("items"), list):
+        o["items"] = [{k: v for k, v in it.items() if k != "year" or _spoken(v, sentence)} if isinstance(it, dict) else it
+                      for it in o["items"]]
     return _add_camera(o, b)
 
 

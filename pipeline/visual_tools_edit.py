@@ -123,7 +123,6 @@ def apply_chat_visual_edit(
         beat_obj = {
             "kind": "subsurface_mine",
             "title": part.get("on_screen") or "كنوز باطن الأرض والفضة",
-            "depth_m": 1200,
             "resource": "مناجم الفضة التاريخية",
         }
         beats = list(part.get("beats") or [])
@@ -134,8 +133,6 @@ def apply_chat_visual_edit(
         beat_obj = {
             "kind": "dot_matrix_population",
             "title": part.get("on_screen") or "التوزيع السكاني والديموغرافي",
-            "total_label": "١٢ مليون نسمة",
-            "highlight_pct": 70,
         }
         beats = list(part.get("beats") or [])
         part["beats"] = [beat_obj] + beats[1:] if beats else [beat_obj]
@@ -145,12 +142,6 @@ def apply_chat_visual_edit(
         beat_obj = {
             "kind": "money_waterfall",
             "title": part.get("on_screen") or "مسار التدفقات المالية والميزانية",
-            "total": "١٠٠ مليار $",
-            "streams": [
-                {"name": "تطوير البنية والمدن", "pct": "٤٥%", "color": "#f5c542"},
-                {"name": "الخدمات والصحة", "pct": "٣٠%", "color": "#38bdf8"},
-                {"name": "الاحتياطي السيادي", "pct": "٢٥%", "color": "#34d399"},
-            ],
         }
         beats = list(part.get("beats") or [])
         part["beats"] = [beat_obj] + beats[1:] if beats else [beat_obj]
