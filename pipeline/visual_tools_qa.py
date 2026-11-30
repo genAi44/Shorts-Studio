@@ -68,7 +68,8 @@ def qa_visual_review(spec: Dict[str, Any]) -> List[Dict[str, str]]:
 
 
 def record_asset_credits(spec: Dict[str, Any], job_dir: Optional[str] = None) -> Dict[str, Any]:
-    """Scans `spec` for all visual assets used and records per-asset attribution in `credits.json`."""
+    """Scans `spec` for all visual assets used and records per-asset attribution in `<job_dir>/credits.json`.
+    The repo-root credits.json is a read-only template (collection licenses); it is never rewritten."""
     root_credits_path = ROOT / "credits.json"
     base_credits = (
         json.loads(root_credits_path.read_text(encoding="utf-8"))
@@ -140,7 +141,6 @@ def record_asset_credits(spec: Dict[str, Any], job_dir: Optional[str] = None) ->
     final_list = list(dedup.values())
 
     base_credits["usedAssets"] = final_list
-    root_credits_path.write_text(json.dumps(base_credits, ensure_ascii=False, indent=2), encoding="utf-8")
     if job_dir and os.path.isdir(job_dir):
         Path(job_dir, "credits.json").write_text(
             json.dumps(base_credits, ensure_ascii=False, indent=2), encoding="utf-8"
