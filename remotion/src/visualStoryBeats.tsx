@@ -121,8 +121,8 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const font = useFont();
 
   const title = String(beat.title || 'مسار الانتقال التاريخي');
-  const fromCity = String(beat.from_city || 'سوكري');
-  const toCity = String(beat.to_city || 'لاباز');
+  const fromCity = String(beat.from_city || '');
+  const toCity = String(beat.to_city || '');
   const distanceKm = numOf(beat.distance ?? beat.distance_km);
 
   const prog = useProgress(0.2, 1.4);
@@ -155,17 +155,17 @@ export const AnimatedRouteBeat: React.FC<{beat: Beat}> = ({beat}) => {
 
       {/* Start City Node */}
       <div style={{position: 'absolute', left: P0.x - 120, top: P0.y + 36, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-        <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #38bdf8', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
+        {fromCity && <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #38bdf8', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
           📍 {fromCity}
-        </div>
+        </div>}
         <span style={{fontSize: 22, color: '#94a3b8', marginTop: 4}}>نقطة الانطلاق{distanceKm !== null ? ' (0 كم)' : ''}</span>
       </div>
 
       {/* Destination City Node */}
       <div style={{position: 'absolute', left: P1.x - 120, top: P1.y - 110, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: prog > 0.4 ? 1 : 0.4}}>
-        <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #f5c542', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
+        {toCity && <div style={{padding: '10px 24px', borderRadius: 20, background: 'rgba(11,18,32,0.92)', border: '2px solid #f5c542', color: '#f8fafc', fontWeight: 800, fontSize: 32}}>
           🏛️ {toCity}
-        </div>
+        </div>}
         <span style={{fontSize: 22, color: '#f5c542', marginTop: 4}}>الوجهة{distanceKm !== null ? ` (${distanceKm} كم)` : ''}</span>
       </div>
 

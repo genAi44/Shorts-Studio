@@ -98,6 +98,9 @@ export const Beat_photo_Schema = CommonBeatFieldsSchema.extend({
   alt_queries: z.array(z.any()).optional(),
   img: z.string().optional(),
   cut: z.boolean().optional(),
+  entity_iso3: z.string().optional(),
+  entity_country_en: z.string().optional(),
+  entity_name_ar: z.string().optional(),
 }).strict();
 export const Beat_stat_Schema = CommonBeatFieldsSchema.extend({
   kind: z.literal('stat'),

@@ -5,6 +5,20 @@ import re
 from .visual_tools import draw_chart, resolve_flag, search_emoji, search_icons, search_lottie  # noqa: E402
 
 
+def _spoken_numbers(part: Dict[str, Any]) -> List[float]:
+    """Numbers said in the scene narration (digits, then Arabic number words). Only these may go on screen."""
+    from .studio import word_numbers
+    text = str(part.get("narration") or part.get("text") or "")
+    digits = re.findall(r"\d+(?:\.\d+)?", text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")).replace(",", "").replace("٬", ""))
+    out: List[float] = []
+    # ponytail: "واحد/واحدة" is usually an article, not a figure, so word-number 1 is ignored.
+    for n in [float(d) for d in digits] + sorted(w for w in word_numbers(text) if w != 1):
+        n = int(n) if float(n).is_integer() else n
+        if n not in out:
+            out.append(n)
+    return out
+
+
 def apply_chat_visual_edit(
     script: Dict[str, Any],
     instruction: str,
@@ -32,9 +46,10 @@ def apply_chat_visual_edit(
 
     # 0. Check for Elevation / Mountain + Sea + Capital + Counter requests ("ارتفاع", "جبل", "بحر", "elevation")
     if any(k in instr_low for k in ("elevation", "altitude", "ارتفاع", "جبل", "سطح البحر")):
-        nums = re.findall(r"\d[\d,]*", instr)
-        vis_num = (part.get("visual") or {}).get("number") if isinstance(part.get("visual"), dict) else None
-        height_str = nums[0] if nums else (str(vis_num) if vis_num else "3,650")
+        spoken = _spoken_numbers(part)
+        asked = [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*", instr)]
+        height = next((n for n in asked if n in spoken), None)  # a spoken height the user named
+        height_str = f"{int(height) if float(height).is_integer() else height:,}" if height is not None else ""
         elev_beat = {
             "kind": "elevation_profile",
             "title": part.get("on_screen") or "لاباز — أعلى عاصمة إدارية",
@@ -43,17 +58,23 @@ def apply_chat_visual_edit(
             "unit": "م",
             "sea_label": "مستوى سطح البحر",
         }
-        beats = list(part.get("beats") or [])
-        part["beats"] = [elev_beat] + beats[1:] if beats else [elev_beat]
-        action_taken = f"elevation_profile({height_str}m)"
+        if height is None:
+            action_taken = "elevation_profile skipped: name a height that the narration says"
+        else:
+            beats = list(part.get("beats") or [])
+            part["beats"] = [elev_beat] + beats[1:] if beats else [elev_beat]
+            action_taken = f"elevation_profile({height_str}m)"
 
     elif any(k in instr_low for k in ("versus", "battle", "مقارنة القوى", "سباق المقارنة", "مقارنة")):
         beat_obj = {
             "kind": "versus_battle",
             "title": part.get("on_screen") or "مقارنة القوى المباشرة",
-            "left": {"name": "الطرف الأول", "value": 85, "unit": "مليار $", "code": "EG"},
-            "right": {"name": "الطرف الثاني", "value": 120, "unit": "مليار $", "code": "SA"},
+            "left": {"name": "الطرف الأول"},
+            "right": {"name": "الطرف الثاني"},
         }
+        spoken = _spoken_numbers(part)
+        if len(spoken) >= 2:  # values only when both are said
+            beat_obj["left"]["value"], beat_obj["right"]["value"] = spoken[0], spoken[1]
         beats = list(part.get("beats") or [])
         part["beats"] = [beat_obj] + beats[1:] if beats else [beat_obj]
         action_taken = "versus_battle"
@@ -175,13 +196,17 @@ def apply_chat_visual_edit(
         elif "timeline" in instr_low or "زمني" in instr_low:
             ctype = "timeline"
 
+        spoken = _spoken_numbers(part)[:4]
+        vis = part.get("visual") if isinstance(part.get("visual"), dict) else {}
+        labels = [vis.get("label") or part.get("on_screen") or "المؤشر الأول", "المؤشر الثاني", "المؤشر الثالث", "المؤشر الرابع"]
+        if not spoken:
+            part["visuals"] = visuals[:3]
+            s[target_id] = part
+            return {"script": s, "scene": target_id, "action": "draw_chart skipped: no number in the narration",
+                    "visuals": part["visuals"]}
         chart_el = draw_chart({
             "type": ctype,
-            "data": [
-                {"label": part.get("on_screen") or "المؤشر الأول", "value": 85},
-                {"label": "المؤشر الثاني", "value": 62},
-                {"label": "المؤشر الثالث", "value": 44},
-            ],
+            "data": [{"label": labels[i], "value": n} for i, n in enumerate(spoken)],
             "style": {
                 "title": part.get("on_screen") or "مقارنة البيانات",
                 "rtl": True,
