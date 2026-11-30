@@ -46,42 +46,5 @@
       "url": "packages/assets/lottie/manifest.json"
     }
   },
-  "usedAssets": [
-    {
-      "kind": "flag",
-      "id": "BO",
-      "collection": "flag-icons",
-      "license": "MIT",
-      "attributionRequired": false
-    },
-    {
-      "kind": "icon",
-      "id": "ph:mosque",
-      "collection": "ph",
-      "license": "MIT",
-      "attributionRequired": false
-    },
-    {
-      "kind": "icon",
-      "id": "ph:sword",
-      "collection": "ph",
-      "license": "MIT",
-      "attributionRequired": false
-    },
-    {
-      "kind": "icon",
-      "id": "ph:scroll",
-      "collection": "ph",
-      "license": "MIT",
-      "attributionRequired": false
-    },
-    {
-      "kind": "lottie",
-      "id": "checkmark",
-      "collection": "lottie-local",
-      "license": "CC0-1.0",
-      "sourceUrl": "https://github.com/airbnb/lottie-web (Shorts Studio Procedural CC0 Bundle)",
-      "attributionRequired": false
-    }
-  ]
+  "usedAssets": []
 }
