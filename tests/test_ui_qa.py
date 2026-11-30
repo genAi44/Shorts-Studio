@@ -58,3 +58,12 @@ def test_every_form_field_gets_an_accessible_name_script():
     html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert "function nameFields" in html and "aria-label" in html      # the page names unlabeled fields at load and on change
     assert "input[type=checkbox] { width: 20px" in html and "@media (pointer: coarse)" in html
+
+
+def test_foreign_host_header_is_rejected():
+    """DNS rebinding: requests whose Host is not the local server are refused before reaching any route."""
+    import app as appmod
+    c = appmod.app.test_client()
+    assert c.get("/api/status", headers={"Host": "evil.example:8742"}).status_code == 403
+    assert c.get("/favicon.ico", headers={"Host": "127.0.0.1:8742"}).status_code == 204
+    assert c.get("/favicon.ico").status_code == 204  # test client default: localhost

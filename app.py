@@ -10,7 +10,7 @@ import uuid
 import io
 from pathlib import Path
 
-from flask import Flask, jsonify, send_file, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 from pipeline import direct, llm, llm_router, rem, scriptspec as sp, style as stl, tts, visual_tools
 from pipeline.config import OUT, ROOT, SAMPLE, cfg, get_last_warnings
@@ -25,6 +25,15 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="/static")
 app.register_blueprint(llm_bp)  # /api/llm/* routes live in app_llm.py
 JOBS, LOCK = {}, threading.Lock()
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+
+
+@app.before_request
+def local_hosts_only():
+    """DNS-rebinding guard: a web page that points its own domain at 127.0.0.1 must not reach /api/render (bills
+    ElevenLabs) or /api/llm/config. The server only listens on 127.0.0.1, so only these Host headers are legitimate."""
+    if request.host.rsplit(":", 1)[0].lower() not in LOCAL_HOSTS:
+        return err("forbidden host", 403)
 
 
 

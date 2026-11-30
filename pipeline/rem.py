@@ -353,8 +353,7 @@ def make_public(pub, audio_wav=None):
     os.makedirs(os.path.join(pub, "fonts"), exist_ok=True)
     for f in glob.glob(str(ROOT / "data" / "*.ttf")):
         shutil.copy(f, os.path.join(pub, "fonts"))
-    if (REM / "public" / "grain.png").exists():
-        shutil.copy(REM / "public" / "grain.png", pub)
+    shutil.copy(REM / "public" / "grain.svg", pub)  # layers.tsx paints every background's grain with staticFile('grain.svg')
     for asset_folder in ("icons", "maps", "emoji", "flags", "lottie", "sfx"):
         src_folder = REM / "public" / asset_folder
         if src_folder.exists():

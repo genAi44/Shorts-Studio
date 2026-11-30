@@ -20,7 +20,7 @@ export const StatRingV2Beat: React.FC<{beat: Beat}> = ({beat}) => {
 
   const R = 230;
   const C = 2 * Math.PI * R;
-  const iconPath = beat.icon || 'icons/coin/gold_bars.svg';
+  const iconPath = beat.icon || 'icons/coin/gold-bars.svg';
   const iconSrc = staticFile(iconPath);
 
   return (

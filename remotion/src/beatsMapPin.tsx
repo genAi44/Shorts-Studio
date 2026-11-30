@@ -92,7 +92,7 @@ export const MapPinBeat: React.FC<{beat: Beat}> = ({beat}) => {
       {/* Pin badges */}
       {points.map((pt, i) => {
         const pinPop = useSpring(0.1 + i * 0.15, 'bouncy');
-        const iconPath = pt.icon || 'icons/map/map_pin.svg';
+        const iconPath = pt.icon || 'icons/map/pin.svg';
         const pinCol = rgba(i % 2 === 0 ? th.p.accent : th.p.accent2);
         const pinColA65 = rgba(i % 2 === 0 ? th.p.accent : th.p.accent2, 0.65);
         const pinColA07 = rgba(i % 2 === 0 ? th.p.accent : th.p.accent2, 0.7);
@@ -155,8 +155,8 @@ export const TimelineCardBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
   const items: any[] = (beat.items || [
     {year: '٦٤١ م', label: 'الفتح وتأسيس الفسطاط', icon: 'icons/history/castle.svg'},
-    {year: '٩٦٩ م', label: 'بناء القاهرة المعزية', icon: 'icons/building/mosque.svg'},
-    {year: '١٨٠٥ م', label: 'عصر محمد علي وتحديث العاصمة', icon: 'icons/crown/crown.svg'},
+    {year: '٩٦٩ م', label: 'بناء القاهرة المعزية', icon: 'icons/monument/mosque.svg'},
+    {year: '١٨٠٥ م', label: 'عصر محمد علي وتحديث العاصمة', icon: 'icons/crown/crown-gold.svg'},
   ]).slice(0, 4);
 
   const lineProgress = useProgress(0.1, 1.2);
@@ -211,7 +211,7 @@ export const TimelineCardBeat: React.FC<{beat: Beat}> = ({beat}) => {
         {items.map((it, i) => {
           const itemY = startY + i * 200;
           const pop = useSpring(0.15 + i * 0.18, 'bouncy');
-          const iconSrc = staticFile(it.icon || 'icons/time/history_clock.svg');
+          const iconSrc = staticFile(it.icon || 'icons/time/history-clock.svg');
           return (
             <div
               key={i}
