@@ -2,8 +2,10 @@
 import pipeline.direct as direct
 from pipeline.direct_apply import variety_reasons
 from pipeline.scriptspec import scenes_of
+from geodb_marker import needs_geodb
 
 
+@needs_geodb
 def test_map_only_turns_every_beat_into_a_map(monkeypatch):
     monkeypatch.setenv("MAP_ONLY", "1")
     from pipeline.geo import get_geo
@@ -74,6 +76,7 @@ def test_map_stickers_come_from_the_words():
     assert o["years"] == [{"text": "1869", "trigger_frame": 72}]
 
 
+@needs_geodb  # ISO2 -> ISO3 is looked up in data/geodata.db
 def test_iso2_country_codes_become_iso3():
     from pipeline.scriptspec import _vis
     v = _vis({"type": "map", "countries": ["PA", "EGY"], "highlight": ["pa"]})
