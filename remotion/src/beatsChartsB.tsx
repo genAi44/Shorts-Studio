@@ -41,7 +41,6 @@ export const LineChartBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const titleProg = useSpring(0.1, 'smooth');
 
   const accentC = rgba(th.p.accent);
-  const accent2C = rgba(th.p.accent2);
   const textC = rgba(th.p.text);
   const lineLen = lineProg;  // 0→1 drives stroke-dashoffset
 
@@ -198,7 +197,6 @@ export const PieChartBeat: React.FC<{beat: Beat}> = ({beat}) => {
         {segments.map((seg, i) => {
           const delay = i * (0.9 / items.length);
           const sp = Math.max(0, Math.min(1, (segProg - delay) * (items.length + 1)));
-          const lp = Math.max(0, Math.min(1, (labelProg - i * 0.1) * 4));
           if (sp < 0.01) return null;
 
           // Animate segment scale from center

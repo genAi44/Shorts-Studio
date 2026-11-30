@@ -4,14 +4,12 @@ import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
 import {Icon} from './icons';
 import {Flag} from './flag';
 import {useFont, useProgress} from './hooks';
-import {useTheme} from './theme';
 import {Beat} from './types';
 
 // ============================================================================
 // 6. <MacroZoomGlobeBeat /> — الزوم التلسكوبي من العالم إلى الدولة
 // ============================================================================
 export const MacroZoomGlobeBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'في قلب المنطقة الجغرافية');
@@ -53,7 +51,6 @@ export const MacroZoomGlobeBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 7. <SubsurfaceMineBeat /> — تشريح باطن الأرض والتعدين
 // ============================================================================
 export const SubsurfaceMineBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'ثروات وأسرار باطن الأرض');
@@ -107,7 +104,6 @@ export const SubsurfaceMineBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 8. <DotMatrixPopulationBeat /> — مصفوفة الكثافة السكانية الحية
 // ============================================================================
 export const DotMatrixPopulationBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'التوزيع السكاني والديموغرافي');
@@ -165,7 +161,6 @@ export const DotMatrixPopulationBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 9. <MoneyWaterfallBeat /> — تدفق العملات وميزانية الدولة
 // ============================================================================
 export const MoneyWaterfallBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
   const frame = useCurrentFrame();
 
@@ -236,7 +231,6 @@ export const MoneyWaterfallBeat: React.FC<{beat: Beat}> = ({beat}) => {
 // 10. <FrontlineClashBeat /> — خط المواجهة وحصار المعارك
 // ============================================================================
 export const FrontlineClashBeat: React.FC<{beat: Beat}> = ({beat}) => {
-  const th = useTheme();
   const font = useFont();
 
   const title = String(beat.title || 'اشتعال خطوط المواجهة والنزاع');

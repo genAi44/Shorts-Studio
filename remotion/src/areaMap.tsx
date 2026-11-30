@@ -40,7 +40,6 @@ const COUNTER: Record<string, {top: number; card: boolean}> = {
 export const AreaMapBeat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
   const font = useFont();
-  const frame = useCurrentFrame();
   const v = beat.view;
   const a = beat.area ?? {};
   const boxP = useSpring(0, 'smooth');

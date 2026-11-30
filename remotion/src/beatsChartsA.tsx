@@ -11,7 +11,6 @@ import {cueSecOf, parseNum} from './beats';
 
 export const StatRingV2Beat: React.FC<{beat: Beat}> = ({beat}) => {
   const th = useTheme();
-  const font = useFont();
   const p = useProgress(0.12, 1.4);
   const a = useSpring(0.08, 'bouncy');
   const cy = th.zoneCy - 60;

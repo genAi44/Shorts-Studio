@@ -21,7 +21,7 @@ TARGET_TSX_FILES = [
     ROOT / "remotion" / "src" / "beats.tsx",
     ROOT / "remotion" / "src" / "visualLayer.tsx",
     ROOT / "remotion" / "src" / "mapOverlay.tsx",
-    ROOT / "remotion" / "src" / "generativeCanvas.tsx",
+    ROOT / "remotion" / "src" / "generativeCanvasBeat.tsx",  # the canvas beat; generativeCanvas.tsx only holds primitives
 ]
 
 HARDCODED_TOP_BOTTOM_RE = re.compile(r"\b(top|bottom)\s*:\s*-?\d+(?:\.\d+)?\b")

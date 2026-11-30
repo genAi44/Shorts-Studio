@@ -2,9 +2,9 @@ import React, {useMemo} from 'react';
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {evolvePath} from '@remotion/paths';
 import {scaleBand, scaleLinear} from 'd3-scale';
-import {arc as d3Arc, area as d3Area, curveMonotoneX, line as d3Line, pie as d3Pie} from 'd3-shape';
+import {area as d3Area, curveMonotoneX, line as d3Line} from 'd3-shape';
 import {max as d3Max} from 'd3-array';
-import type {ChartDataPoint, ChartStyle, DrawChartInput} from './schema';
+import type {ChartDataPoint, ChartStyle} from './schema';
 export {ChartVisual, NumberCounter, PieDonutChart, ProgressRing, Timeline} from './chartsMore';
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -47,7 +47,6 @@ export interface BaseChartProps {
 export const BarChart: React.FC<BaseChartProps> = ({
   data,
   style = {},
-  durationInFrames = 90,
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();

@@ -1,6 +1,5 @@
 import React, {useMemo} from 'react';
 import {AbsoluteFill, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {SafeImg} from './SafeImg';
 import {rgba, useTheme} from './theme';
 import {RGB, Spec} from './types';
 import {FireSparks} from './fx';
@@ -9,13 +8,12 @@ import {SatOcean} from './satellite';
 const mixc = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
 
 // الطبقة 1: خلفية سينمائية مع إضاءة محيطية وتظليل داكن للأطراف وشرارات صاعدة
-const CinematicBackground: React.FC<{spec?: Spec}> = ({spec}) => {
+const CinematicBackground: React.FC<{spec?: Spec}> = () => {
   const th = useTheme();
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {palette: p, bg} = th.st;
   const s = bg.motion ? frame / fps : 0;
-  const k = bg.intensity;
 
   const darkBase = `linear-gradient(${bg.angle}deg, ${rgba(mixc(p.c1, [16, 28, 52], 0.45))} 0%, ${rgba(mixc(p.c2, [10, 18, 36], 0.5))} 55%, #070d19 100%)`;
   const base = th.dark ? darkBase : `linear-gradient(${bg.angle}deg, ${rgba(p.c1)}, ${rgba(p.c2)})`;
