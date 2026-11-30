@@ -19,7 +19,7 @@ def _normalize_beat_map_pin(b, bigtext, fallback_text, geo, kind, out, sentence)
                 "name": _s(p.get("name"), 24),
                 "x": p.get("x", 540),
                 "y": p.get("y", 870),
-                "icon": p.get("icon") or "icons/map/map_pin.svg"
+                "icon": p.get("icon") or "icons/map/pin.svg"
             })
     o = {
         "kind": "map_pin",
@@ -37,7 +37,7 @@ def _normalize_beat_timeline_card(b, bigtext, fallback_text, geo, kind, out, sen
             items.append({
                 "year": _s(it.get("year"), 12),
                 "label": _words(it.get("label") or it.get("text"), 6),
-                "icon": it.get("icon") or "icons/time/history_clock.svg"
+                "icon": it.get("icon") or "icons/time/history-clock.svg"
             })
     o = {
         "kind": "timeline_card",
@@ -56,7 +56,7 @@ def _normalize_beat_stat_ring_v2(b, bigtext, fallback_text, geo, kind, out, sent
         "title": _words(b.get("title"), 7),
         "number": _s(b.get("number"), 16),
         "label": _words(b.get("label"), 8),
-        "icon": b.get("icon") or (picked[0] if picked else "icons/coin/gold_bars.svg")
+        "icon": b.get("icon") or (picked[0] if picked else "icons/coin/gold-bars.svg")
     }
     return _add_camera(o, b)
 

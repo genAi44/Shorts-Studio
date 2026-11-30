@@ -73,7 +73,7 @@ def update_llm_config():
 @bp.get("/api/llm/logs")
 def get_llm_logs():
     """سجل استدعاءات النماذج والتحويل الاحتياطي والتوكنز."""
-    limit = int(request.args.get("limit", 50))
+    limit = request.args.get("limit", 50, type=int)  # a non-numeric ?limit= falls back to 50 instead of a 500
     router = llm_router.get_router()
     return jsonify({"logs": router.get_logs(limit)})
 
