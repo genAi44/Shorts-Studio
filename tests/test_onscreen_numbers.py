@@ -30,3 +30,32 @@ def test_renderer_has_no_demo_numbers():
     for f in ("beatsMapPin.tsx", "visualStoryBeats.tsx", "visualStoryBeatsMore.tsx"):
         src = (ROOT / "remotion" / "src" / f).read_text(encoding="utf-8")
         assert not demo.search(src), f
+
+
+def test_numbers_spoken_as_words_count():
+    b = direct.normalize_beat({"kind": "subsurface_mine", "depth": "1825"}, "عام ألف وثمانمئة وخمسة وعشرين")
+    assert b["depth"] == "1825"
+    b = direct.normalize_beat({"kind": "stat", "number": "3.6 مليون", "label": "السكان"}, "ثلاثة ملايين وستمئة ألف نسمة")
+    assert b["kind"] == "stat"
+
+
+def test_stat_with_unspoken_number_is_not_shown():
+    assert direct.normalize_beat({"kind": "stat", "number": "99%", "label": "x"}, "نسبة كبيرة جدا")["kind"] == "bigtext"
+    y = direct.normalize_beat({"kind": "year_counter", "year": 1825, "to_year": 1900}, "في عام 1825 استقلت")
+    assert y["year"] == 1825 and "to_year" not in y
+
+
+def test_chat_edits_use_only_spoken_numbers():
+    import json
+    from pipeline import visual_tools
+    from pipeline.config import SAMPLE
+    sample = json.loads(Path(SAMPLE).read_text(encoding="utf-8"))
+    r = visual_tools.apply_chat_visual_edit(sample, "use a bar chart here", scene_id="body1")
+    chart = next(v for v in r["visuals"] if v["kind"] == "chart")
+    assert [d["value"] for d in chart["spec"]["data"]] == [1825]
+    r = visual_tools.apply_chat_visual_edit(sample, "use a bar chart here", scene_id="hook")  # no number spoken
+    assert r["action"].startswith("draw_chart skipped")
+    r = visual_tools.apply_chat_visual_edit(sample, "ارتفاع", scene_id="body1")
+    assert r["action"].startswith("elevation_profile skipped")
+    r = visual_tools.apply_chat_visual_edit(sample, "مقارنة", scene_id="body1")
+    assert "value" not in r["script"]["body1"]["beats"][0]["left"]

@@ -11,10 +11,20 @@ _STORY_NUMBER_FIELDS = ("distance", "left_weight", "from_year", "to_year", "dept
                         "ratio_label", "label")
 
 
+_MULT = {"ألف": 1e3, "آلاف": 1e3, "مليون": 1e6, "ملايين": 1e6, "مليار": 1e9, "مليارات": 1e9}
+
+
 def _spoken(v, sentence) -> bool:
-    """True if every number in `v` is said in `sentence` (text without digits passes)."""
-    groups = re.findall(r"\d+(?:\.\d+)?", str(v).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")))
-    return all(_number_in_text(g, sentence) for g in groups)
+    """True if every number in `v` is said in `sentence`, as digits or Arabic words ("3.6 مليون" ~ "ثلاثة ملايين وستمئة ألف").
+    Text without digits passes."""
+    t = str(v if v is not None else "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")).replace(",", "").replace("٬", "")
+    groups = re.findall(r"\d+(?:\.\d+)?", t)
+    if all(_number_in_text(g, sentence) for g in groups):
+        return True
+    from .studio import word_numbers
+    said = word_numbers(sentence)
+    mult = next((m for w, m in _MULT.items() if w in t), 1)
+    return all(_number_in_text(g, sentence) or float(g) in said or float(g) * mult in said for g in groups)
 
 
 def _normalize_beat_area_map(b, bigtext, fallback_text, geo, kind, out, sentence):
@@ -59,7 +69,7 @@ def _normalize_beat_timeline_card(b, bigtext, fallback_text, geo, kind, out, sen
 
 
 def _normalize_beat_stat_ring_v2(b, bigtext, fallback_text, geo, kind, out, sentence):
-    if not _s(b.get("number")):
+    if not _s(b.get("number")) or not _spoken(b.get("number"), sentence):
         return bigtext()
     picked = pick_icons_for_beat(sentence, b.get("label", ""), n=1)
     o = {
@@ -75,7 +85,7 @@ def _normalize_beat_stat_ring_v2(b, bigtext, fallback_text, geo, kind, out, sent
 def _normalize_beat_elevation_profile(b, bigtext, fallback_text, geo, kind, out, sentence):
     _ELEV_VALID = re.compile(r"ارتفاع|قمة|جبل|سلسلة جبال|فوق سطح البحر|عمق|هضبة|أنديز|إيفرست|أمتار|متر|elevation|mountain|peak|altitude|sea level", re.I)
     combined_elev = f"{sentence} {b.get('title', '')} {b.get('unit', '')}"
-    if not _s(b.get("height")) or not _ELEV_VALID.search(combined_elev) or re.search(r"حرب|معركة|نزاع|ثورة|تمرد", str(b.get("title") or "")):
+    if not _s(b.get("height")) or not _spoken(b.get("height"), sentence) or not _ELEV_VALID.search(combined_elev) or re.search(r"حرب|معركة|نزاع|ثورة|تمرد", str(b.get("title") or "")):
         return bigtext()
     raw_unit = _s(b.get("unit") or "م", 8)
     if "كيلو" in raw_unit or raw_unit.lower() == "km":
@@ -254,7 +264,7 @@ def _normalize_beat_map(b, bigtext, fallback_text, geo, kind, out, sentence):
 
 
 def _normalize_beat_stat(b, bigtext, fallback_text, geo, kind, out, sentence):
-    if not _s(b.get("number")):
+    if not _s(b.get("number")) or not _spoken(b.get("number"), sentence):
         return bigtext()
     out.update({"number": _s(b.get("number"), 16), "label": _words(b.get("label"), 8)})
     if b.get("layout") in ("ring", "bar", "plain", "stack"):
@@ -267,7 +277,7 @@ def _normalize_beat_bars(b, bigtext, fallback_text, geo, kind, out, sentence):
     for it in (b.get("items") or [])[:6]:
         try:
             lbl = _words(it.get("label"), 4)
-            if not lbl:
+            if not lbl or not _spoken(it.get("display") or it.get("value"), sentence):
                 continue
             items.append({"label": lbl, "value": float(it.get("value")),
                           **({"display": _s(it.get("display"), 12)} if it.get("display") else {})})
@@ -389,12 +399,12 @@ def _normalize_beat_authored(b, bigtext, fallback_text, geo, kind, out, sentence
 
 def _normalize_beat_year_counter(b, bigtext, fallback_text, geo, kind, out, sentence):
     y = _num(b.get("year"), -5000, 2100, None)
-    if y is None:
+    if y is None or not _spoken(abs(int(y)), sentence):
         return bigtext()
     o = {"kind": "year_counter", "year": int(y), "title": _words(b.get("title"), 5), "label": _words(b.get("label") or fallback_text, 6),
          "era": _s(b.get("era") or "year", 12)}
     ty = _num(b.get("to_year"), -5000, 2100, None)
-    if ty is not None:
+    if ty is not None and _spoken(abs(int(ty)), sentence):
         o["to_year"] = int(ty)
     return _add_camera(o, b)
 

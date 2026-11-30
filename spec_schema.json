@@ -120,7 +120,10 @@
         "avoid": "string",
         "alt_queries": "array",
         "img": "string",
-        "cut": "boolean"
+        "cut": "boolean",
+        "entity_iso3": "string",
+        "entity_country_en": "string",
+        "entity_name_ar": "string"
       }
     },
     "stat": {
