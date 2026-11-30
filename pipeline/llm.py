@@ -14,6 +14,7 @@ from .llm_providers import (
     sanitize_text as _sanitize,
 )
 from .llm_router import get_router
+from .skills import script_block
 
 logger = logging.getLogger("pipeline.llm")
 
@@ -186,7 +187,7 @@ def write_script_with_facts(topic: str, facts_text: str, style: Optional[Any] = 
         "3. Use the facts provided below ONLY when they are about the topic; ignore any fact that is not about it and never build\n"
         "   the story around an unrelated fact. Beyond them use only well-established knowledge of the topic. Never invent numbers or dates.\n"
         "4. Write in concise, punchy Arabic phrases optimized for vertical fast-paced video.\n\n"
-        + sp.SYSTEM
+        + sp.SYSTEM + script_block()
     )
 
     user_message = (f"Facts found on the web (use only those about the topic):\n{facts_text or '(none found)'}\n\n"

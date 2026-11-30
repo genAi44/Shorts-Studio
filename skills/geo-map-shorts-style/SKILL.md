@@ -24,3 +24,14 @@ no satellite photos, no photo cut-outs of people, no real footage inserts. The m
 - Rhythm: a new visual event every 1-3 s.
 - Include at least one deep zoom (continent -> local detail) and end on a wide pull-back (continent or globe) with the route/result still visible.
 - Keep key content inside the centre 80% of the 9:16 frame; captions never cover the key graphic.
+
+## Script Rules
+- Pick an angle with a map-able surprise: an extreme distance, a danger zone, an odd border or enclave, or "why is X like this on the map".
+- HOOK: state the surprising claim or number that the opening map visual can show at once (a glowing country, a giant percentage, a danger zone).
+- LEAD: say where and what the rule or problem is, naming the region so the camera can fly to it.
+- BODY 1-3: each part moves to a new place, number or obstacle; numbers accumulate (years, km, %) and each one is concrete and drawable.
+- BODY 3 is the twist: the hidden exception, the workaround or the real geographic reason.
+- Every sentence carries one visual event: a place name, a distance, a number, a border or a route. Name a place in the same sentence as its fact, so its label appears as it is spoken.
+- Journeys and distances: name both ends (from A to B) so a route or measurement line can be drawn.
+- Short declarative sentences; one new place or number per sentence.
+- End on the outcome at the widest scale (continent or world), so the video can close on a pull-back.
