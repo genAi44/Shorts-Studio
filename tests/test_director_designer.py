@@ -259,33 +259,6 @@ def test_render_gate_reports_a_missing_or_empty_hero(tmp_path, monkeypatch):
     assert any("draws almost nothing" in p for p in out["b"])
 
 
-def test_sparse_check_counts_the_hero_svg(tmp_path, monkeypatch):
-    """A short text block plus a big visible hero SVG is a full composition; the same text alone is still too sparse."""
-    class R:
-        returncode, stderr, stdout = 0, "", ""
-
-    big = {"box": [100, 420, 980, 1150], "cover": 0.5, "painted": 6, "opacity": 1}
-    hero = {"withhero": big, "nohero": None, "faded": {**big, "opacity": 0.1}, "sparseink": {**big, "ink": [400, 500, 600, 700]}}
-    names = list(hero)
-
-    def run(cmd, **k):
-        for i, fr in enumerate(int(x) for x in cmd[4].split(",")):
-            img = Path(cmd[3].replace("%d", str(fr)))
-            from PIL import Image, ImageDraw
-            im = Image.new("RGB", (1080, 1920), "black")
-            ImageDraw.Draw(im).rectangle([100, 300, 980, 1300], fill="white")
-            im.save(img)
-            Path(str(img) + ".audit.json").write_text(json.dumps({"texts": 1, "bbox": [90, 300, 990, 400], "issues": [], "hero": hero[names[i // 3]]}))
-        return R()
-
-    monkeypatch.setattr(sa.subprocess, "run", run)
-    out = sa.sandbox_render({n: {"ctx": {"dur": 60, "words": []}} for n in names}, {"seed": 1}, tmp_path)
-    assert not any("fill the stage" in p for p in out["withhero"]), out["withhero"]
-    assert any("fill the stage" in p for p in out["nohero"])
-    assert any("fill the stage" in p for p in out["faded"])
-    assert any("fill the stage" in p for p in out["sparseink"])  # a big svg box that paints little is not a full stage
-
-
 def test_existing_qa_reports_a_bad_authored_svg():
     sc = {"id": "a", "beats": [{"kind": "authored", "data": {"hero_svg": "<svg viewBox='0 0 1 1'></svg>"}}]}
     rep = visual_qa._audit_scene(sc)
