@@ -36,6 +36,7 @@ export type MapViewportProps = {
   main: MapCam;
   lens: MapCam | null; // zoomed view shown in the magnifier when the place is tiny
   lensC: {cx: number; cy: number}; // lens centre inside the VISIBLE part of the viewBox
+  lensFade?: number; // 1 = lens fully shown, 0 = gone (satellite videos fade it out after a short hold)
   colors: Colors;
   font: string;
   uid: string;
@@ -418,7 +419,7 @@ export const MapViewport: React.FC<MapViewportProps> = (p) => {
 
   const lens = p.lens;
   // lens fades/scales in with the camera move; connector links the lens to the pin on the main map
-  const lensIn = Math.min(1, p.camTransition * 1.4);
+  const lensIn = Math.min(1, p.camTransition * 1.4) * (p.lensFade ?? 1);
   const active = p.waypoints[p.activeIdx];
   const pinX = p.main.tx + active.x * p.main.z;
   const pinY = p.main.ty + active.y * p.main.z;

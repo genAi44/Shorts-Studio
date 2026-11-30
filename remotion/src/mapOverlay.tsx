@@ -196,7 +196,10 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
 
   // tiny places: the main map stays at a readable regional zoom and a magnifier lens shows the close-up
   const useLens = activeWp.zoom * 100 >= MAP_LENS.min_zoom_pct;
-  const mainZoom = useLens ? Math.min(camZoom, MAP_LENS.main_cap_pct / 100) : camZoom;
+  // satellite: the lens leaves after a short hold and the main camera takes over the close-up
+  const lensOut = sat ? interpolate(frame - activeWp.trigger_frame, [MAP_LENS.sat_hold, MAP_LENS.sat_hold + MAP_LENS.sat_fade], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)}) : 0;
+  const cappedZoom = Math.min(camZoom, MAP_LENS.main_cap_pct / 100);
+  const mainZoom = useLens ? cappedZoom + (camZoom - cappedZoom) * lensOut : camZoom;
   const rawTx = cx0 - camX * mainZoom;
   const rawTy = cy0 - camY * mainZoom;
   const minTx = vw * (1 - mainZoom);
@@ -330,7 +333,7 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
             frame={frame} fps={fps} vw={vw} vh={vh} height={svgRenderHeight}
             ctxPath={ctx_path} countries={countries} waypoints={waypoints} activeIdx={activeIdx}
             prevWp={prevWp} camTransition={camTransition} features={overlay.features || []} split={overlay.split || null} routeLabel={overlay.route_label} stickers={overlay.stickers}
-            main={{tx, ty, z: mainZoom}} lens={useLens ? lensCam : null} lensC={lensC}
+            main={{tx, ty, z: mainZoom}} lens={useLens && lensOut < 1 ? lensCam : null} lensFade={1 - lensOut} lensC={lensC}
             colors={sat ? {accent: accentSolid, accent2: accent2Solid, text: '#ffffff', ctxFill: SAT.land, ctxStroke: SAT.border, sea0: SAT.oceanTop, sea1: SAT.oceanBottom, sat: true, hl: rgba(th.p.hl[0])} : {accent: accentSolid, accent2: accent2Solid, text: '#e2e8f0',
               // land that is not the subject reads as slate on the ocean (a dark ctx on a dark sea was invisible)
               ctxFill: rgba(th.st.palette.c2, 0.22), ctxStroke: rgba(th.st.palette.c2, 0.5),
