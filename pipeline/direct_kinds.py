@@ -165,8 +165,9 @@ def _normalize_beat_line_chart(b, bigtext, fallback_text, geo, kind, out, senten
         if not isinstance(pt, dict):
             continue
         try:
-            pts.append({"label": _s(pt.get("label") or pt.get("x") or "", 12),
-                         "value": float(pt.get("value") or pt.get("y") or 0)})
+            v = float(pt.get("value") or pt.get("y") or 0)
+            if _spoken(f"{v:g}", sentence):  # each point label shows its value
+                pts.append({"label": _s(pt.get("label") or pt.get("x") or "", 12), "value": v})
         except Exception:
             pass
     if len(pts) < 2:
@@ -188,15 +189,16 @@ def _normalize_beat_pie_chart(b, bigtext, fallback_text, geo, kind, out, sentenc
             continue
         try:
             v = float(it.get("value") or 0)
+            if not _spoken(f"{v:g}", sentence):  # slices show their value: an unspoken one sinks the chart
+                return bigtext()
             items.append({"label": _s(it.get("label") or "", 20), "value": v})
             total_v += v
         except Exception:
             pass
     if len(items) < 2:
         return bigtext()
-    # normalize to 100 if values look like raw counts not percents
-    if total_v > 0 and abs(total_v - 100) > 5:
-        items = [{"label": it["label"], "value": round(it["value"] / total_v * 100, 1)} for it in items]
+    if total_v > 0 and abs(total_v - 100) > 5:  # raw counts: the derived % would not be spoken
+        return bigtext()
     o = {
         "kind": "pie_chart",
         "title": _words(b.get("title") or fallback_text, 7),
