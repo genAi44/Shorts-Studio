@@ -59,3 +59,14 @@ def test_chat_edits_use_only_spoken_numbers():
     assert r["action"].startswith("elevation_profile skipped")
     r = visual_tools.apply_chat_visual_edit(sample, "مقارنة", scene_id="body1")
     assert "value" not in r["script"]["body1"]["beats"][0]["left"]
+
+
+def test_pie_and_line_values_must_be_spoken():
+    pie = {"kind": "pie_chart", "items": [{"label": "أ", "value": 60}, {"label": "ب", "value": 40}]}
+    assert direct.normalize_beat(pie, "ستون بالمئة للأول و40% للثاني")["kind"] == "pie_chart"
+    assert direct.normalize_beat(pie, "الأغلبية للأول")["kind"] == "bigtext"
+    raw = {"kind": "pie_chart", "items": [{"label": "أ", "value": 3}, {"label": "ب", "value": 2}]}
+    assert direct.normalize_beat(raw, "3 مقابل 2")["kind"] == "bigtext"
+    line = {"kind": "line_chart", "points": [{"label": "a", "value": 10}, {"label": "b", "value": 20}, {"label": "c", "value": 99}]}
+    assert [p["value"] for p in direct.normalize_beat(line, "من 10 إلى 20")["points"]] == [10, 20]
+    assert direct.normalize_beat(line, "ارتفع كثيرا")["kind"] == "bigtext"
