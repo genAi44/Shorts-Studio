@@ -178,6 +178,14 @@ class TestDirection(unittest.TestCase):
         self.assertIn("opacity: interpolate(k.frame, [34, 40]", code)  # the counter is hidden until its word (no '0' on screen)
         self.assertIn("year", code)
 
+    def test_map_shot_does_not_repeat_a_number_its_title_says(self):
+        ds = studio.design_system(STYLE, {})
+        said = studio.compile_shot({"device": "map", "keyword": "عشرة آلاف عام", "number": {"value": 10000, "at": "جندي"}}, CTX, ds)
+        self.assertNotIn("<Counter", said)
+        self.assertNotIn("opacity: 0, y: 56", said)  # hard cut, no fade-in double exposure
+        other = studio.compile_shot({"device": "map", "keyword": "أقدم عاصمة", "number": {"value": 10000, "at": "جندي"}}, CTX, ds)
+        self.assertIn("<Counter to={10000}", other)
+
 
 class TestOrchestration(unittest.TestCase):
     @mock.patch.dict(os.environ, {"MAP_ONLY": "0"})

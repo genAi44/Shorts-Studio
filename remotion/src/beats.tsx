@@ -69,7 +69,8 @@ export const BeatShell: React.FC<{beat: Beat; children: React.ReactNode}> = ({be
 
   const th = useTheme();
 
-  const ex = beat.settled ? 0 : Math.round(0.26 * fps);
+  // no exit on a scene's last beat: scenes are hard-cut, so fading it showed ~8 empty frames before every cut
+  const ex = beat.settled || beat.last ? 0 : Math.round(0.26 * fps);
 
   const exit = ex
 

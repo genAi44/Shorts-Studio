@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 from .config import FPS
 
 from .studio import CAMERA_BOB, CAMERA_PUSH, MECHANISMS  # noqa: E402
-from .studio_validate import _num, find_word, icon_ok  # noqa: E402
+from .studio_validate import _num, find_word, icon_ok, word_numbers  # noqa: E402
 
 
 # ------------------------------------------------------------------ 4. Animation Engineer (deterministic compiler)
@@ -209,6 +209,11 @@ def compile_shot(shot: Dict[str, Any], ctx: Dict[str, Any], ds: Dict[str, Any]) 
     elif dev == "map":
         body = ["      <MapLayer overlay={data.map_overlay} mode=\"split-bottom\" />", _keyline(shot, words, top, 92)]
         num = shot.get("number") if isinstance(shot.get("number"), dict) else None
+        said = " ".join(str(shot.get(k) or "") for k in ("lead", "keyword", "tail"))
+        v = _num((num or {}).get("value"))
+        digits = re.sub(r"[,٬\s]", "", said.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+        if v is not None and (v in word_numbers(said) or f"{v:g}" in digits):
+            num = None  # the title already says it ("عشرة آلاف عام" over "10,000"): one statement of the number, not two
         if num:
             lab = _unit_label(num)
             lab_el = (f"<ArText size={{40}} weight={{700}} delay={{{_at(words, num.get('at'), 0.3) + 0.4}}} maxWidth={{420}}>{{{_js(lab)}}}</ArText>" if lab else "")
@@ -224,7 +229,7 @@ export default function Scene({{dur, data}}: SceneProps) {{
   const bob = useIdle({CAMERA_BOB}, 4.5, 0);
   const scope = useGsapTimeline<HTMLDivElement>(({{timeline: tl, selector: q}}) => {{
     tl.addLabel('intro', 0);
-    tl.fromTo(q('.studio-shot-content'), {{opacity: 0, y: 56, scale: 0.96}}, {{opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out'}}, 'intro');
+    tl.fromTo(q('.studio-shot-content'), {{y: 56, scale: 0.96}}, {{y: 0, scale: 1, duration: 0.55, ease: 'power3.out'}}, 'intro');  // no opacity: a fade-in after a hard cut double-exposes the background map
     tl.addLabel('keyword', {max(0.65, keyword_at - 0.1):.2f});
     tl.to(q('.studio-shot-content'), {{x: {drift_x}, duration: 0.72, ease: 'sine.inOut'}}, 'keyword');
   }});

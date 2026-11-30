@@ -122,6 +122,22 @@ export const auditItems = (items: Item[]) => {
         }
       }
     }
+    // text (a card's line included) sitting ON the hero illustration: outline-only heroes escape the solid-shape check
+    // above (seen: a CTA card over the landmark icons). Hit-test a grid inside the text box: SVG hit-testing follows
+    // the painted geometry (an outline counts only on its stroke), so a line under a drawing or inside a ring passes.
+    const heroHost = document.querySelector('[data-hero-svg]');
+    if (heroHost && ancestorOpacity(heroHost) >= 0.3) {
+      for (const it of items) {
+        if (it.icon || it.caption || it.fs < MIN_FONT || it.el.closest('[data-audit-kit], [data-hero-svg]')) continue;
+        let hits = 0, n = 0;
+        for (let gx = 1; gx <= 5; gx++) for (let gy = 1; gy <= 3; gy++) {
+          const x = it.l + ((it.r - it.l) * gx) / 6, y = it.t + ((it.b - it.t) * gy) / 4;
+          n++;
+          if (document.elementsFromPoint(x, y).some((el) => el instanceof SVGGeometryElement && heroHost.contains(el) && ancestorOpacity(el) > 0.3)) hits++;
+        }
+        if (hits / n > 0.2) issues.push({type: 'overlap', text: it.text, other: '[the hero SVG]', box: [it.l, it.t, it.r, it.b].map(Math.round)});
+      }
+    }
   }
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
