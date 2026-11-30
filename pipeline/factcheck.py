@@ -3,7 +3,6 @@ Prevents geographic misclassification (e.g. Cairo ≠ Asian city).
 """
 from __future__ import annotations
 import re
-from typing import Optional
 
 # City → (country, continent, lat, lon)
 CITY_DB: dict[str, tuple[str, str, float, float]] = {
@@ -104,35 +103,8 @@ CITY_DB: dict[str, tuple[str, str, float, float]] = {
 }
 
 # Country → continent
-COUNTRY_CONTINENT: dict[str, str] = {
-    "egypt": "africa", "nigeria": "africa", "kenya": "africa", "ghana": "africa",
-    "ethiopia": "africa", "south africa": "africa", "sudan": "africa",
-    "libya": "africa", "tunisia": "africa", "algeria": "africa",
-    "morocco": "africa", "somalia": "africa", "tanzania": "africa",
-    "uganda": "africa", "angola": "africa", "mozambique": "africa",
-    "saudi arabia": "asia", "uae": "asia", "iraq": "asia", "syria": "asia",
-    "jordan": "asia", "lebanon": "asia", "qatar": "asia", "kuwait": "asia",
-    "oman": "asia", "bahrain": "asia", "yemen": "asia", "iran": "asia",
-    "turkey": "asia", "japan": "asia", "china": "asia", "india": "asia",
-    "pakistan": "asia", "bangladesh": "asia", "indonesia": "asia",
-    "thailand": "asia", "vietnam": "asia", "south korea": "asia",
-    "uk": "europe", "france": "europe", "germany": "europe", "italy": "europe",
-    "spain": "europe", "netherlands": "europe", "sweden": "europe",
-    "norway": "europe", "denmark": "europe", "finland": "europe",
-    "usa": "americas", "canada": "americas", "mexico": "americas",
-    "brazil": "americas", "argentina": "americas", "colombia": "americas",
-    "australia": "oceania", "new zealand": "oceania",
-}
-
-
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip().lower())
-
-
-def lookup_city(city: str) -> Optional[tuple[str, str, float, float]]:
-    """Returns (country, continent, lat, lon) or None."""
-    return CITY_DB.get(_norm(city))
-
 
 
 def check_script(script: dict) -> list[str]:

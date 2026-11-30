@@ -3,7 +3,6 @@ from __future__ import annotations
 from .geo import AR_ISO3, detect_city_in_text, get_geo
 from typing import Any, Dict, List, Optional, Tuple
 from .geo import _CITY_STOP_WORDS
-import math
 import re
 from .storyteller import _clean_text, _extract_phrases, _words, logger  # noqa: E402
 
@@ -34,43 +33,10 @@ def _clean_id(raw_id: str) -> str:
     return cleaned
 
 
-def _clean_text_val(s: Any) -> str:
-    return str(s or "").replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").strip()
-
-
-def _escape_jsx_child(s: Any) -> str:
-    txt = str(s or "").replace("\n", " ").strip()
-    return (
-        txt.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("{", "&#123;")
-        .replace("}", "&#125;")
-    )
-
-
 def _format_coords(lat: float, lon: float) -> str:
     ns = "N" if lat >= 0 else "S"
     ew = "E" if lon >= 0 else "W"
     return f"{abs(lat):.2f}°{ns}, {abs(lon):.2f}°{ew}"
-
-
-def _split_narration_parts(narration: str, count: int, title: str = "") -> List[str]:
-    phrases = [p for p in _extract_phrases(narration) if p]
-    if len(phrases) >= count:
-        return phrases[:count]
-    words = _clean_text(narration).split()
-    out: List[str] = []
-    if words:
-        step = max(1, math.ceil(len(words) / count))
-        for i in range(count):
-            chunk = " ".join(words[i * step : (i + 1) * step]).strip(".!؟?،:؛- ")
-            if chunk:
-                out.append(chunk)
-    seed_fallback = title or _words(narration, 4) or "مشهد السرد"
-    while len(out) < count:
-        out.append(seed_fallback)
-    return out[:count]
 
 
 _COUNTRY_REGEX_PATTERNS: Optional[List[Tuple[Any, str]]] = None

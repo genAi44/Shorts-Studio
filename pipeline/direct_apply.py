@@ -1,11 +1,10 @@
 """Split from `pipeline/direct.py` (re-exported there); see that module."""
 from typing import Any, Callable, Dict, List, Optional
-from .geo import ISO3_TO_COUNTRY_EN, detect_city_in_text
+from .geo import detect_city_in_text
 from . import areamap
 import copy
-import re
 from .config import MAPS_ONLY, map_only, record_fallback
-from .direct import BEAT_RULES, CAMERAS, _number_in_text, _words, detect_photo_beat, fallback_beat, guard_beat, normalize_beat, photo_to_text, sentences, validate_beat  # noqa: E402
+from .direct import BEAT_RULES, _words, fallback_beat, guard_beat, normalize_beat, photo_to_text, sentences, validate_beat  # noqa: E402
 
 
 MAX_CUSTOM_RUN = 2  # protocol 5.2: never more than ~3 near-equal scenes in a row; photo/map/area_map render natively

@@ -204,7 +204,6 @@ def _resolve_terrain(e: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if scale in ("river", "lake") and (out["name_en"] or out["name_ar"]):
         try:
             from .geo import DEFAULT_DB_PATH
-            generic = {"river", "lake", "nile river"}
             en_words = [w for w in out["name_en"].split() if w.lower() not in ("river", "lake")]
             cands = [c for c in (out["name_en"], " ".join(en_words), out["name_ar"]) if c]
             con = sqlite3.connect(str(DEFAULT_DB_PATH))

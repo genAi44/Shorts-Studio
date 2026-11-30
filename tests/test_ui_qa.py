@@ -1,6 +1,5 @@
 """Found by the Playwright QA run: concurrent previews overwrote one shared file; the visual-library returned unresolved flags
 (a broken <img src="/assets/">); the page has unnamed fields."""
-import json
 import os
 import sys
 import threading

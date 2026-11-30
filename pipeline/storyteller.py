@@ -12,14 +12,10 @@ UNDERSTAND THE STORY
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
-import math
 import os
 import re
-import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -51,7 +47,6 @@ def _theme_sig() -> str:
     return json.dumps(t, sort_keys=True) if t else ""
 
 
-from .geo import AR_ISO3, detect_city_in_text, get_geo
 
 logger = logging.getLogger("pipeline.storyteller")
 
@@ -229,7 +224,6 @@ def _words(s: Any, max_words: int = 6, start_word: int = 0) -> str:
 # ---------------------------------------------------------------------------
 
 
-from .geo import _CITY_STOP_WORDS
 
 
 def generate_scene_tsx(beat: Dict[str, Any], scene_index: int, total_scenes: int = 8) -> str:
@@ -414,32 +408,21 @@ def generate_dynamic_tsx_file(
 
 # Re-exported so `pipeline.storyteller.<name>` keeps working.
 from .storyteller_intent import (  # noqa: E402,F401
-    _AR_MULTIPLIERS,
-    _AR_WORD_NUMBERS,
-    _extract_numbers,
     _extract_phrases,
-    _parse_arabic_word_number,
     _pick_unique,
     classify_narration_intent,
 )
 
 # Re-exported so `pipeline.storyteller.<name>` keeps working.
 from .storyteller_geo import (  # noqa: E402,F401
-    _AR_GEO_STOPWORDS,
-    _COUNTRY_REGEX_PATTERNS,
     _clean_id,
-    _clean_text_val,
-    _escape_jsx_child,
     _extract_all_cities,
     _extract_countries_from_text,
-    _format_coords,
     _resolve_beat_geo_context,
-    _split_narration_parts,
 )
 
 # Re-exported so `pipeline.storyteller.<name>` keeps working.
 from .storyteller_llm import (  # noqa: E402,F401
-    _AR_LITERAL_RE,
     _LLM_TSX_SYSTEM,
     _arabic_texts,
     _build_llm_scene_prompts,
@@ -450,18 +433,13 @@ from .storyteller_llm import (  # noqa: E402,F401
 
 # Re-exported so `pipeline.storyteller.<name>` keeps working.
 from .storyteller_tsx_tools import (  # noqa: E402,F401
-    _assemble_dynamic_file,
     _compute_beat_tsx_sig,
-    _extract_verified_llm_blocks,
     _fix_color_interpolate,
     _load_tsx_cache,
     _repair_beat_tsx_via_llm,
     _run_tsc_check,
     _save_tsx_cache,
-    _top_level_args,
     _write_dynamic_files,
-    _verified_blocks_on_disk,
-    SCENES_DIR,
     read_scene_block,
     restore_dynamic_scenes,
     snapshot_dynamic_scenes,
@@ -470,7 +448,6 @@ from .storyteller_tsx_tools import (  # noqa: E402,F401
 # Re-exported so `pipeline.storyteller.<name>` keeps working.
 from .storyteller_svg import (  # noqa: E402,F401
     build_svg_construction_layers,
-    undefined_or_str,
 )
 
 # Re-exported so `pipeline.storyteller.<name>` keeps working.

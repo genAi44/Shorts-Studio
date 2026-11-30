@@ -33,9 +33,6 @@ REPEAT_HAMMING = 6                        # dHash bits (of 64) under which two s
 PALETTE_DRIFT = 0.55                      # L1/2 distance of a scene's colour histogram from the video's median
 SHEET_FRACTIONS = (0.10, 0.25, 0.40, 0.55, 0.75, 0.90)
 PANEL_W, PANEL_H = 360, 640
-OWNERS = ("concept", "layout", "style", "motion", "code")
-
-
 # ------------------------------------------------------------------ decoding
 
 def gray_frames(mp4: Path) -> np.ndarray:

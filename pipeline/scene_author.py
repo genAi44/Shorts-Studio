@@ -16,7 +16,6 @@ import contextlib
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import time
@@ -202,9 +201,9 @@ def static_check(path: Path) -> List[str]:
         return [f"static check could not run: {e}"]
 
 
-from .scene_pixels import FLAT_STD, _flat, _ink_ratio  # noqa: E402,F401
-from .scene_inputs import NATIVE_KINDS, attach_photos, director_decision, gsap_timeline_requirements, has_native_visual, scene_requirements  # noqa: E402,F401
-from .scene_hook import HOOK_MAX_TEXTS, HOOK_MAX_WORDS, hook_problems  # noqa: E402,F401
+from .scene_pixels import _flat, _ink_ratio  # noqa: E402,F401
+from .scene_inputs import attach_photos, director_decision, gsap_timeline_requirements, has_native_visual, scene_requirements  # noqa: E402,F401
+from .scene_hook import hook_problems  # noqa: E402,F401
 
 
 def sandbox_render(items: Dict[str, Dict[str, Any]], style: Dict[str, Any], workdir: Path, _retry: bool = False) -> Dict[str, List[str]]:
@@ -480,7 +479,6 @@ def author_spec(spec: Dict[str, Any], job_dir: str, llm: Optional[Callable[[str,
 
 # Re-exported so `pipeline.scene_author.<name>` keeps working.
 from .scene_author_prompts import (  # noqa: E402,F401
-    _HINTS,
     _kit_text,
     build_prompts,
     design_errors,

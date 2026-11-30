@@ -1,16 +1,14 @@
 """المخرج البصري: لكل جملة منطوقة مشهد حركي (beat) يُرسم بالكود في Remotion."""
 
-import copy
 
 import json
 
 import re
 
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict
 from .config import ROOT, record_fallback
-from .icons import pick_icons_for_beat, _has_whole_word
-from . import areamap
+from .icons import _has_whole_word
 
 _SPEC_SCHEMA_PATH = ROOT / "spec_schema.json"
 _SPEC_SCHEMA: Dict[str, Any] = json.loads(_SPEC_SCHEMA_PATH.read_text(encoding="utf-8")) if _SPEC_SCHEMA_PATH.exists() else {"common_fields": {}, "beats": {}}
@@ -294,17 +292,12 @@ def normalize_beat(b, sentence="", geo=None):
 
 # ------------------------------------------------------------------ بدائل بلا نموذج
 
-# خريطة ترجمات سريعة للمدن والمعالم العربية الشائعة لضمان أفضل نتائج صور
-from .geo import WORLD_CITIES, ISO3_TO_COUNTRY_EN, detect_city_in_text
 
 
 # ------------------------------------------------------------------ المخرج (DeepSeek)
 
 # Re-exported so `pipeline.direct.<name>` keeps working.
 from .direct_photo import (  # noqa: E402,F401
-    CINEMATIC_STYLES,
-    CITY_EN,
-    _PHOTO_PATTERNS,
     _number_in_text,
     detect_photo_beat,
     fallback_beat,
@@ -314,44 +307,18 @@ from .direct_photo import (  # noqa: E402,F401
 # Re-exported so `pipeline.direct.<name>` keeps working.
 from .direct_guard import (  # noqa: E402,F401
     BEAT_RULES,
-    _ELEV_GUARD_RE,
-    _WAR_CONFLICT_RE,
-    _pred_always_true,
-    _pred_area_map,
-    _pred_elements_nonempty,
-    _pred_elevation_profile,
-    _pred_items_nonempty,
-    _pred_items_numeric,
-    _pred_line_chart,
-    _pred_map,
-    _pred_map_pin,
-    _pred_photo,
-    _pred_stat,
-    _pred_timeline,
-    _pred_versus,
-    _real_point,
     beats_for_scene,
     guard_beat,
 )
 
 # Re-exported so `pipeline.direct.<name>` keeps working.
 from .direct_apply import (  # noqa: E402,F401
-    _assign_scene_beats,
-    _diversify_beats,
-    _enrich_hook_map,
-    _merge_visual_plan,
-    _retry_failed_plan,
-    _storyteller_pass,
     apply_beats,
     auto_beats,
 )
 
 # Re-exported so `pipeline.direct.<name>` keeps working.
 from .direct_prompts import (  # noqa: E402,F401
-    AREA_RULES,
-    DIRECTOR_SYSTEM,
-    PHOTO_RULES,
-    VISUAL_CRAFT,
     director_prompt,
     director_system,
 )
@@ -359,33 +326,4 @@ from .direct_prompts import (  # noqa: E402,F401
 # Re-exported so `pipeline.direct.<name>` keeps working.
 from .direct_kinds import (  # noqa: E402,F401
     _NORMALIZE_KIND,
-    _normalize_beat_architecture,
-    _normalize_beat_area_map,
-    _normalize_beat_authored,
-    _normalize_beat_bars,
-    _normalize_beat_bigtext,
-    _normalize_beat_cardstack,
-    _normalize_beat_cinematic_dramatic,
-    _normalize_beat_city_skyline,
-    _normalize_beat_custom_scene,
-    _normalize_beat_elevation_profile,
-    _normalize_beat_generative_canvas,
-    _normalize_beat_icons,
-    _normalize_beat_line_chart,
-    _normalize_beat_list,
-    _normalize_beat_map,
-    _normalize_beat_map_pin,
-    _normalize_beat_mystery_scene,
-    _normalize_beat_person_card,
-    _normalize_beat_photo,
-    _normalize_beat_pie_chart,
-    _normalize_beat_split,
-    _normalize_beat_stat,
-    _normalize_beat_stat_ring_v2,
-    _normalize_beat_ticker,
-    _normalize_beat_timeline,
-    _normalize_beat_timeline_card,
-    _normalize_beat_versus,
-    _normalize_beat_versus_battle,
-    _normalize_beat_year_counter,
 )

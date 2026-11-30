@@ -1,6 +1,6 @@
 """Split from `pipeline/storyteller.py` (re-exported there); see that module."""
 from __future__ import annotations
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 from .geo import detect_city_in_text
 import re
 from .storyteller import _clean_text, _words  # noqa: E402
@@ -37,19 +37,6 @@ _AR_WORD_NUMBERS = {
 
 
 _AR_MULTIPLIERS = {"\u0645\u0644\u064a\u0648\u0646": 1_000_000, "\u0645\u0644\u064a\u0627\u0631": 1_000_000_000, "\u0623\u0644\u0641": 1_000, "\u0645\u0626\u0629": 100, "\u0645\u0627\u0626\u0629": 100}
-
-
-def _parse_arabic_word_number(text: str) -> Optional[float]:
-    """Try to parse a simple Arabic word-form number like '\u0633\u0628\u0639\u0629 \u0639\u0634\u0631 \u0645\u0644\u064a\u0648\u0646'."""
-    t = text.strip()
-    for multi_word, val in sorted(_AR_WORD_NUMBERS.items(), key=lambda x: -len(x[0])):
-        if multi_word in t:
-            base = val
-            for mult_word, mult_val in _AR_MULTIPLIERS.items():
-                if mult_word in t and mult_word != multi_word:
-                    return base * mult_val
-            return float(base)
-    return None
 
 
 def _extract_numbers(text: str) -> List[Dict[str, Any]]:

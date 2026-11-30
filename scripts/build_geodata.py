@@ -9,21 +9,10 @@ scripts/build_geodata.py
 
 from __future__ import annotations
 import argparse
-from dataclasses import dataclass
-from datetime import datetime
-import io
-import json
 from pathlib import Path
-import re
 import sqlite3
 import sys
-import time
-from typing import Any, Dict, List, Optional, Set
-import zipfile
 
-import requests
-import shapefile
-from tqdm import tqdm
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling split modules
 from geodata_loaders import WikidataFetcher, build_fts_index, enrich_countries_geojson, load_admin_regions, load_altnames, load_countries_geonames, load_historical_places, load_physical_features, load_places_geonames  # noqa: E402
 from geodata_tables import BuildLogger, BuildReport, CachedDownloader, SCHEMA, SOURCES, WIKIDATA_QUERIES  # noqa: E402

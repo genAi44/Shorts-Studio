@@ -170,19 +170,6 @@ def vision_providers() -> List[str]:
     return gem + free
 
 
-def vision_json(system: str, user: str, images: List[bytes]) -> Any:
-    """Picture verification with provider fallback: a 429 from Gemini no longer means 'no photo'."""
-    errors = []
-    for prov in vision_providers():
-        try:
-            fn = gemini_vision_json if prov == "gemini" else freellmapi_vision_json
-            return fn(system, user, images)
-        except Exception as e:  # noqa: BLE001 - try the next provider, the last error is raised
-            errors.append(f"{prov}: {str(e)[:80]}")
-            logger.warning("vision provider %s failed: %s", prov, e)
-    raise LLMError("لا مزوّد رؤية متاح — " + " | ".join(errors) if errors else "التحقق بالرؤية معطّل", provider="vision")
-
-
 def write_script_with_facts(topic: str, facts_text: str, style: Optional[Any] = None) -> dict:
     """كتابة سكربت فيديو قصير معتمد كلياً على الحقائق الموثقة المجلوبة من الويب دون هلوسة."""
     from . import scriptspec as sp

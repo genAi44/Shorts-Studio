@@ -11,8 +11,6 @@ credit tracking (`credits.json`), and natural-language chat edit routing for:
 - Typography & Layout Components (`build_typography_component`)
 """
 from __future__ import annotations
-import json
-import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -363,13 +361,7 @@ def enrich_scene_visuals(
 
 # Re-exported so `pipeline.visual_tools.<name>` keeps working.
 from .visual_tools_search import (  # noqa: E402,F401
-    SEMANTIC_ICON_MAP,
-    _EMOJI_CACHE,
-    _FLAGS_CACHE,
-    _ICONS_CACHE,
-    _LOTTIE_CACHE,
     _load_emoji_catalog,
-    _load_flags_catalog,
     _load_icons_bundle,
     _load_lottie_manifest,
     resolve_flag,

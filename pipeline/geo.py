@@ -9,13 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import math
-from pathlib import Path
-import re
-import sqlite3
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
-import requests
 
 from .config import GEO, ROOT
 

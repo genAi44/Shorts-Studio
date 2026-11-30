@@ -16,7 +16,6 @@ import json
 import re
 import shutil
 import time
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -492,5 +491,5 @@ def direct_spec(spec: Dict[str, Any], script: Dict[str, Any], job_dir: str, log:
     return spec
 
 # split modules (imported last: they read this module's constants)
-from .studio_validate import ITEM_LIMITS, map_places, _AR_DIGITS, _AR_PUNCT, _DECIMAL, _DIGITS, _DUALS, _HUNDREDS, _PERCENT, _PUNCT, _SCALES, _TASHKEEL, _TENS, _UNITS, _complement, _icon_names, _mech_errors, _num, _num_token, _nwords, _spoken, count_use, find_word, icon_ok, norm_word, number_ok, shot_icons, validate_shot, word_numbers  # noqa: E402,F401
-from .studio_compile import HEADER, HERO_CAP, HERO_ICON, SIDE, _CAP, _at, _counter, _js, _keyline, _label_line, _unit_label, compile_shot  # noqa: E402,F401
+from .studio_validate import map_places, _AR_DIGITS, _DIGITS, _icon_names, count_use, number_ok, validate_shot, word_numbers  # noqa: E402,F401
+from .studio_compile import _keyline, compile_shot  # noqa: E402,F401

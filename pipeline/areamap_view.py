@@ -105,7 +105,6 @@ def build_view(beat: dict) -> dict:
                             "synthetic": True, "ratio": None, "under": False}
     if not p:  # unresolved place: a plain disc stands in for the footprint, tagged as approximate
         r = min(bh, bw) * 0.34
-        pr = _equi(0, 0, 1, 540, cy)
         ring = np.array([[540 + r * math.cos(t), cy + r * math.sin(t)] for t in np.linspace(0, 2 * math.pi, 64, endpoint=False)])
         view["hl"] = [{"d": _d(ring), "cx": 540, "cy": cy, "role": "main", "label": c["place"] or c["place_en"], "tiny": False}]
         return view
