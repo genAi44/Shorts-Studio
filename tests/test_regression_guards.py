@@ -5,9 +5,7 @@ tests/test_regression_guards.py
 """
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from PIL import Image
 from geodb_marker import needs_geodb
 
 ROOT = Path(__file__).resolve().parent.parent

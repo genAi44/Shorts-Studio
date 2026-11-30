@@ -330,14 +330,5 @@ def assign_layouts(targets: list) -> None:
 
 # Re-exported so `pipeline.areamap.<name>` keeps working.
 from .areamap_view import (  # noqa: E402,F401
-    _bbox,
-    _centroid,
-    _ctx,
-    _d,
-    _equi,
-    _fit,
-    _main,
-    _orth,
-    _paths,
     build_view,
 )

@@ -2,7 +2,6 @@
 from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from pathlib import Path
-import math
 import re
 import requests
 import sqlite3
@@ -319,19 +318,6 @@ class GeoEngine:
         self._cache[cache_key] = result
         return result
 
-    def resolve_all(
-        self,
-        queries: List[str],
-        country_iso2: Optional[str] = None
-    ) -> List[GeoPlace]:
-        """يحل قائمة أسماء دفعة واحدة بكفاءة (مثال: ['فاس', 'مراكش', 'سلا', 'مكناس'])."""
-        results: List[GeoPlace] = []
-        for q in queries:
-            p = self.resolve(q, country_iso2=country_iso2)
-            if p:
-                results.append(p)
-        return results
-
     def get_country(self, iso2_or_iso3: str) -> Optional[GeoCountry]:
         """
         جلب بيانات دولة كاملة.
@@ -353,122 +339,3 @@ class GeoEngine:
         row = cur.execute(sql, [q, q, q, q, q]).fetchone()
         return self._row_to_country(row) if row else None
 
-    def get_capital(self, country_iso2: str) -> Optional[GeoPlace]:
-        """عاصمة دولة مباشرة."""
-        if not self._ensure_db():
-            return None
-        cur = self._db.cursor()
-        sql = "SELECT * FROM places WHERE country_iso2 = ? AND is_capital = 1 ORDER BY population DESC LIMIT 1"
-        row = cur.execute(sql, [country_iso2.strip().upper()]).fetchone()
-        return self._row_to_place(row) if row else None
-
-    def get_all_capitals(self) -> List[GeoPlace]:
-        """كل عواصم دول العالم (195+)."""
-        if not self._ensure_db():
-            return []
-        cur = self._db.cursor()
-        sql = "SELECT * FROM places WHERE is_capital = 1 ORDER BY name_en"
-        rows = cur.execute(sql).fetchall()
-        return [self._row_to_place(r) for r in rows]
-
-    def get_cities_in_country(
-        self,
-        country_iso2: str,
-        min_pop: int = 100000,
-        limit: int = 50
-    ) -> List[GeoPlace]:
-        """أكبر مدن دولة معينة مرتبة بالسكان."""
-        if not self._ensure_db():
-            return []
-        cur = self._db.cursor()
-        sql = """
-            SELECT * FROM places
-            WHERE country_iso2 = ? AND population >= ?
-            ORDER BY population DESC
-            LIMIT ?
-        """
-        rows = cur.execute(sql, [country_iso2.strip().upper(), min_pop, limit]).fetchall()
-        return [self._row_to_place(r) for r in rows]
-
-    def get_smart_bbox(
-        self,
-        places: List[GeoPlace],
-        canvas_w: int = 1080,
-        canvas_h: int = 1920,
-        headline_zone_px: int = 280,
-        padding_ratio: float = 0.25
-    ) -> MapBBox:
-        """
-        bbox ذكي يضمن:
-        - كل الأماكن ظاهرة
-        - لا دبابيس في HEADLINE_ZONE (أعلى 280px)
-        - padding يتكيف مع حجم الدولة
-        - يُنزّل الخريطة إذا المدن شمالية
-        """
-        if not places:
-            return MapBBox(west=-180, east=180, south=-90, north=90, center_lat=0, center_lon=0)
-
-        lats = [p.lat for p in places]
-        lons = [p.lon for p in places]
-
-        span_lat = max(max(lats) - min(lats), 0.5)
-        span_lon = max(max(lons) - min(lons), 0.5)
-
-        pad_lat = max(span_lat * padding_ratio, 0.4)
-        pad_lon = max(span_lon * padding_ratio, 0.4)
-
-        raw_bbox = BBox(
-            west=min(lons) - pad_lon,
-            east=max(lons) + pad_lon,
-            south=min(lats) - pad_lat,
-            north=max(lats) + pad_lat
-        )
-
-        headline_ratio = headline_zone_px / canvas_h
-        lat_range = max(raw_bbox.north - raw_bbox.south, 1.2)
-        north_headroom = lat_range * headline_ratio * 1.6
-
-        return MapBBox(
-            west=raw_bbox.west,
-            east=raw_bbox.east,
-            south=raw_bbox.south,
-            north=raw_bbox.north + north_headroom,
-            center_lat=raw_bbox.south + (lat_range / 2),
-            center_lon=(raw_bbox.west + raw_bbox.east) / 2,
-            headline_safe=True
-        )
-
-    def search_nearby(
-        self,
-        lat: float,
-        lon: float,
-        radius_km: float = 100,
-        limit: int = 10
-    ) -> List[GeoPlace]:
-        """أماكن قريبة من إحداثيات معينة عبر حساب مسافة Haversine التقريبية."""
-        if not self._ensure_db():
-            return []
-        delta_lat = radius_km / 111.0
-        delta_lon = radius_km / max(111.0 * math.cos(math.radians(lat)), 1.0)
-        cur = self._db.cursor()
-        sql = """
-            SELECT * FROM places
-            WHERE lat BETWEEN ? AND ?
-              AND lon BETWEEN ? AND ?
-            LIMIT 200
-        """
-        rows = cur.execute(sql, [lat - delta_lat, lat + delta_lat, lon - delta_lon, lon + delta_lon]).fetchall()
-        places_dist = []
-        for r in rows:
-            p_lat, p_lon = float(r["lat"]), float(r["lon"])
-            # مسافة Haversine
-            d_lat = math.radians(p_lat - lat)
-            d_lon = math.radians(p_lon - lon)
-            a = math.sin(d_lat / 2) ** 2 + math.cos(math.radians(lat)) * math.cos(math.radians(p_lat)) * math.sin(d_lon / 2) ** 2
-            c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-            dist_km = 6371.0 * c
-            if dist_km <= radius_km:
-                places_dist.append((dist_km, r))
-
-        places_dist.sort(key=lambda x: x[0])
-        return [self._row_to_place(r) for _, r in places_dist[:limit]]

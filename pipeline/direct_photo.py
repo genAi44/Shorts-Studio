@@ -56,15 +56,6 @@ def photo_to_text(b, sentence="", beat_id="photo"):
 
 # ------------------------------------------------------------------ تحسين غنى المشاهد البصرية
 # أنماط المشاهد السينمائية لتنويع الحركة ولون المزاج
-CINEMATIC_STYLES = [
-    {"name": "cinematic_gold", "bg_grad": "radial-gradient(ellipse at 50% 30%, rgba(212,175,55,0.15) 0%, transparent 60%)", "accent": "#D4AF37", "lighting": "warm"},
-    {"name": "cinematic_cool", "bg_grad": "radial-gradient(ellipse at 50% 30%, rgba(56,189,248,0.12) 0%, transparent 60%)", "accent": "#38bdf8", "lighting": "cool"},
-    {"name": "cinematic_warm", "bg_grad": "radial-gradient(ellipse at 50% 30%, rgba(251,146,60,0.12) 0%, transparent 60%)", "accent": "#fb923c", "lighting": "warm"},
-    {"name": "cinematic_dramatic", "bg_grad": "radial-gradient(ellipse at 50% 40%, rgba(244,63,94,0.10) 0%, transparent 60%)", "accent": "#f43f5e", "lighting": "dramatic"},
-    {"name": "cinematic_neon", "bg_grad": "radial-gradient(ellipse at 50% 30%, rgba(168,85,247,0.12) 0%, transparent 60%)", "accent": "#a855f7", "lighting": "neon"},
-]
-
-
 CITY_EN = {
     "منف": "Memphis Egypt ancient capital",
     "طيبة": "Thebes Luxor Egypt temple",

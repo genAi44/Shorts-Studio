@@ -7,7 +7,6 @@ import os
 import shutil
 import subprocess
 
-import numpy as np
 
 from . import map_stickers
 from . import areamap, direct, sfx as _sfx
@@ -419,8 +418,6 @@ def render_still(spec, out_jpg, frame, work_dir):
 
 # Re-exported so `pipeline.rem.<name>` keeps working.
 from .rem_map import (  # noqa: E402,F401
-    _MAP_VIEW_CACHE,
-    _d,
     _make_cues,
     map_view,
 )

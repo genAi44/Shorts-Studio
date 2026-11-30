@@ -5,16 +5,11 @@ pipeline/geo_overlay.py
 """
 from __future__ import annotations
 
-import math
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict
 
-import json
 
-import numpy as np
 
-from .config import FPS
-from .geo import AR_ISO3, _CITY_STOP_WORDS, detect_city_in_text, get_engine, get_geo
 
 _TASHKEEL_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 _PUNCT_RE = re.compile(r"[^\w\s\u0600-\u06FF]")
@@ -181,22 +176,15 @@ _CURATED_LANDMARKS_AR: Dict[str, Dict[str, Any]] = {
 
 # Re-exported so `pipeline.geo_overlay.<name>` keeps working.
 from .geo_overlay_mentions import (  # noqa: E402,F401
-    _COMMON_NOUN_CITY_STOPWORDS,
     _d_svg,
     _find_word_timestamp,
     _format_gps,
-    _norm_token,
     extract_timed_geo_mentions,
 )
 
 # Re-exported so `pipeline.geo_overlay.<name>` keeps working.
 from .geo_overlay_build import (  # noqa: E402,F401
-    MAP_FILL,
-    _SCALE_LABEL,
-    _TERRAIN_LABEL,
     _fills_width,
-    _fit_zoom,
-    _geojson_extent,
     build_scene_map_overlay,
     mention_from_entity,
 )

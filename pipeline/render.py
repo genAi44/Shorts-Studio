@@ -1,13 +1,9 @@
 """رسم المشاهد (PIL + numpy) مدفوعاً بالكامل بالستايل. كل مشهد ملف mp4 مستقل."""
-import math
-import os
 import re
-import subprocess
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import ImageFont, features
 
-from .config import FONT, FPS, H, W
+from .config import FONT, H, W
 from .style import FONTS
 
 DATA = FONT.parent
@@ -207,7 +203,6 @@ from .render_layers import (  # noqa: E402,F401
 
 # Re-exported so `pipeline.render.<name>` keeps working.
 from .render_scene_renderer import (  # noqa: E402,F401
-    SceneRenderer,
     preview_frame,
     render_scene,
 )

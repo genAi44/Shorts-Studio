@@ -1,13 +1,8 @@
 """Split from `pipeline/studio.py` (re-exported there): the deterministic shot -> TSX compiler."""
-import hashlib
 import json
 import re
-import shutil
-import time
-from functools import lru_cache
-from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
-from .config import FPS, cfg, record_fallback
+from typing import Any, Dict, List
+from .config import FPS
 
 from .studio import CAMERA_BOB, CAMERA_PUSH, MECHANISMS  # noqa: E402
 from .studio_validate import _num, find_word, icon_ok  # noqa: E402

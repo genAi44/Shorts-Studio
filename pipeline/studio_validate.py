@@ -1,13 +1,10 @@
 """Split from `pipeline/studio.py` (re-exported there): the shot validator and spoken-number matching."""
-import hashlib
 import json
 import re
-import shutil
-import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
-from .config import FPS, cfg, map_only, record_fallback
+from typing import Any, Dict, List, Optional, Tuple
+from .config import map_only
 
 from .studio import DEVICES, DEVICE_BUDGET, MAX_SAME_DEVICE, MAX_SAME_ICON, MECHANISMS, REPEATABLE  # noqa: E402
 
@@ -132,7 +129,6 @@ def _spoken(v: float, ctx: Dict[str, Any]) -> bool:
 
 
 def number_ok(value: Any, ctx: Dict[str, Any]) -> bool:
-    from .direct import _number_in_text
     if value is None:
         return False
     try:

@@ -4,10 +4,8 @@
 import json
 import logging
 import re
-import time
 from typing import Any, Dict, List, Optional
 
-import requests
 
 from .config import cfg
 
@@ -169,11 +167,6 @@ class BaseLLMProvider:
             session_id=session_id,
             timeout=timeout,
         )
-
-    def validate_capability(self, model: str, capability: str) -> bool:
-        """التحقق من دعم النموذج لقدرات معينة مثل json أو tools أو vision."""
-        return True
-
 
 _PROVIDERS: Dict[str, BaseLLMProvider] = {}
 

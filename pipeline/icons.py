@@ -6,9 +6,9 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import List, Dict, Optional
+from typing import Dict, Optional
 
-from .config import cfg, record_fallback
+from .config import record_fallback
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS_DIR = ROOT / "remotion" / "public" / "icons"
@@ -301,12 +301,8 @@ def sanitize_spec_assets(spec: dict) -> dict:
     return spec
 
 
-def get_icon_path(category: str, name: str) -> str:
-    return _find_icon(name)
-
 # Re-exported so `pipeline.icons.<name>` keeps working.
 from .icons_pick import (  # noqa: E402,F401
-    CATEGORY_DEFAULTS,
     CLOSED_ICON_CATEGORIES,
     KEYWORD_MAP,
     pick_icon_category_llm,

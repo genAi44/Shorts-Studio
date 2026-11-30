@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 from .config import ROOT
 from pathlib import Path
-import hashlib
 import json
 import os
 import re
@@ -153,17 +152,6 @@ def restore_dynamic_scenes(snap: Dict[str, str]) -> None:
     for path, text in snap.items():
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(text, encoding="utf-8")
-
-
-def _assemble_dynamic_file(header: str, blocks: List[str], registry_entries: List[str]) -> str:
-    blocks = [_fix_color_interpolate(b) for b in blocks]
-    return (
-        header
-        + "\n\n".join(blocks)
-        + "\n\nexport const DYNAMIC_SCENE_REGISTRY: Record<string, React.FC<{frame?: number; fps?: number; dur?: number}>> = {\n"
-        + "\n".join(registry_entries)
-        + "\n};\n"
-    )
 
 
 def _repair_beat_tsx_via_llm(

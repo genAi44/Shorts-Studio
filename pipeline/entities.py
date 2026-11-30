@@ -17,10 +17,7 @@ import hashlib
 import json
 import logging
 import os
-import threading
-import time
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .config import ROOT, record_fallback
@@ -137,10 +134,6 @@ def _fb_nature(e: Dict[str, Any], sentence: str) -> Dict[str, Any]:
         pass
     return {"kind": "photo", "query": e.get("name_en") or e.get("name_ar") or "", "text": cut_words(e.get("name_ar") or "", 4),
             "must_show": e.get("name_en") or "", "icon": icon}
-
-
-def _fb_flag(e: Dict[str, Any], sentence: str) -> Dict[str, Any]:
-    return {"kind": "icons", "title": cut_words(e.get("name_ar") or "", 3), "items": [{"icon": "flag", "label": cut_words(e.get("name_ar") or "", 2)}]}
 
 
 def _years(e: Dict[str, Any]) -> str:
@@ -289,26 +282,6 @@ def payload_for_llm(payload: Dict[str, Any]) -> Dict[str, Any]:
 # ------------------------------------------------------------------ obligations, validation, enforcement
 
 
-def unmet(entities_per_sentence: List[List[Dict[str, Any]]], beats: List[Dict[str, Any]],
-          overlay_names: Optional[set] = None) -> List[Tuple[int, Dict[str, Any]]]:
-    """(sentence_index, entity) pairs whose required visual is missing. overlay-channel entities count as satisfied
-    when their name is among `overlay_names` (names the scene's map overlay actually draws)."""
-    miss: List[Tuple[int, Dict[str, Any]]] = []
-    for i, ents in enumerate(entities_per_sentence):
-        kind = beats[i].get("kind") if i < len(beats) and isinstance(beats[i], dict) else None
-        for e in ents:
-            et = ENTITY_REGISTRY[e["type"]]
-            if not et.required:
-                continue
-            if et.channel == "overlay":
-                names = {e.get("name_ar"), e.get("name_en")} - {None, ""}
-                if overlay_names is None or not (names & overlay_names):
-                    miss.append((i, e))
-            elif kind not in et.kinds:
-                miss.append((i, e))
-    return miss
-
-
 def plan_errors(script: Dict[str, Any], plan: Dict[str, List[Any]], ents: Dict[str, List[List[Dict[str, Any]]]]) -> List[str]:
     """Errors for the director: sentences whose registered (non-overlay) entity has no suitable beat in its plan.
     Overlay entities (places...) are always drawn by the map overlay builder, so only beat channels are plannable."""
@@ -337,15 +310,6 @@ def covered(e: Dict[str, Any], beats: List[Dict[str, Any]], frame: int) -> bool:
     et = ENTITY_REGISTRY[e["type"]]
     return any(isinstance(b, dict) and b.get("kind") in et.kinds and int(b.get("from", 0)) - 12 <= frame < int(b.get("from", 0)) + int(b.get("dur", 0))
                and not any(a <= frame < c for a, c in (b.get("hide") or [])) for b in beats)
-
-
-def no_consecutive_repeat(beats: List[Dict[str, Any]]) -> List[str]:
-    """Names of beat kinds repeated back to back (the same component must not open two consecutive scenes)."""
-    bad = []
-    for a, b in zip(beats, beats[1:]):
-        if a.get("kind") == b.get("kind") and a.get("kind") not in ("bigtext", "map"):
-            bad.append(str(a.get("kind")))
-    return bad
 
 
 # ------------------------------------------------------------------ geo bridge for the map overlay
@@ -415,16 +379,5 @@ def spec_gaps(spec: Dict[str, Any]) -> List[str]:
 
 # Re-exported so `pipeline.entities.<name>` keeps working.
 from .entities_resolve import (  # noqa: E402,F401
-    _CONTINENT_CODE,
-    _LAST_NOMINATIM,
-    _OCEANS,
-    _RATE,
-    _continent_members,
-    _km,
-    _nominatim_cache,
-    _num,
-    _resolve_place,
-    _resolve_terrain,
-    geocode_online,
     validate_entity,
 )
