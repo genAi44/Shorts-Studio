@@ -409,7 +409,7 @@ export const CaptionScrim: React.FC<{
 }> = ({captionY = 1380, height = 540, opacity = 1}) => {
   const th = useTheme();
   // plain grounds: fade into the ground colour itself (a black scrim turned paper/colour backgrounds muddy grey)
-  const plain = th.st.bg.type !== 'cinematic' && th.st.bg.type !== 'waves';
+  const plain = !['cinematic', 'waves', 'satellite'].includes(th.st.bg.type); // satellite: dark fade over the map, not a solid ground-colour block
   const c = th.st.palette.c1;
   const bg = plain
     ? `linear-gradient(to bottom, rgba(${c[0]},${c[1]},${c[2]},0) 0%, rgba(${c[0]},${c[1]},${c[2]},0.9) 35%, rgba(${c[0]},${c[1]},${c[2]},0.97) 100%)`
@@ -425,7 +425,7 @@ export const CaptionScrim: React.FC<{
         background: bg,
         pointerEvents: 'none',
         opacity,
-        zIndex: 18,
+        zIndex: 34, // above the map overlay (24) so captions stay readable on full-stage maps
       }}
     />
   );

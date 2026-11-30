@@ -11,6 +11,36 @@ from .scriptspec import normalize, scenes_of, validate
 from .style import normalize as norm_style
 
 PAD = {"hook": 0.18, "lead": 0.22, "body": 0.26, "open_loop": 0.20, "cta": 0.12, "loop": 0.10}
+MAX_SHORT_SEC = 59.5   # Shorts cap (the Damascus run came out at 63.1 s)
+MAX_TEMPO = 1.10       # faster than this the voice sounds rushed: the script itself must be shorter
+
+
+def cap_tempo(speech, pads, cap=MAX_SHORT_SEC, limit=MAX_TEMPO):
+    """Uniform speed-up that brings sum(speech) + sum(pads) under `cap`; 1.0 when it already fits."""
+    room = cap - sum(pads)
+    if room <= 0 or sum(speech) <= room:
+        return 1.0
+    return min(limit, sum(speech) / room)
+
+
+def fit_short_duration(scenes, audios, job_dir, log=print):
+    """Speed every scene's voice by one factor so the short stays under MAX_SHORT_SEC; word timings follow."""
+    pads = [PAD.get(sc.get("role", "body"), 0.22) for sc in scenes]
+    tempo = cap_tempo([a["dur"] for a in audios], pads)
+    if tempo <= 1.0:
+        return audios
+    est = sum(a["dur"] for a in audios) + sum(pads)
+    log(f"⏱️ المدة المقدّرة {est:.1f} ث > {MAX_SHORT_SEC} ث: تسريع الصوت ×{tempo:.3f}")
+    if sum(a["dur"] for a in audios) / tempo + sum(pads) > MAX_SHORT_SEC + 0.05:
+        from .config import record_fallback
+        record_fallback(f"script too long ({est:.1f} s): voice capped at x{MAX_TEMPO}, video still over {MAX_SHORT_SEC} s", beat_id="duration")
+    out = []
+    for i, a in enumerate(audios):
+        dst = os.path.join(job_dir, f"a_{i}_fit.wav")
+        assemble.atempo(a["path"], dst, tempo)
+        out.append({"path": dst, "dur": a["dur"] / tempo,
+                    "words": [(w, s / tempo, e / tempo) for (w, s, e) in a["words"]]})
+    return out
 
 
 def plan_scenes(script, audios):
@@ -108,6 +138,7 @@ def produce(script, style, voice_id, job_dir, log=print, progress=lambda f: None
         log(f"الصوت {i + 1}/{n}: {sc['id']}")
         audios.append(tts.synth(sc["narration"], voice_id, os.path.join(job_dir, f"a_{i}")))
         progress(0.08 * (i + 1) / n)
+    audios = fit_short_duration(scenes, audios, job_dir, log=log)
     plan, total = plan_scenes(script, audios)
 
     wavs = []

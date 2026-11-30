@@ -17,6 +17,14 @@ def to_wav(src, dst, dur):
     os.replace(tmp, dst)
 
 
+def atempo(src, dst, tempo):
+    """Same voice, `tempo` times faster, pitch kept (ffmpeg atempo)."""
+    tmp = dst + ".part.wav"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-ar", "44100", "-ac", "1",
+         "-af", f"atempo={tempo:.4f}", "-c:a", "pcm_s16le", tmp])
+    os.replace(tmp, dst)
+
+
 def concat(paths, out):
     lst = out + ".txt"
     with open(lst, "w", encoding="utf-8") as f:

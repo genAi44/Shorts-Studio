@@ -174,8 +174,9 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
         extrapolateRight: 'clamp',
       });
 
-  const startX = prevWp ? prevWp.x : cx0;
-  const startY = prevWp ? prevWp.y : cy0;
+  // no previous waypoint: start on the pin itself, so frame 0 already shows the subject (not the empty map centre)
+  const startX = prevWp ? prevWp.x : activeWp.x;
+  const startY = prevWp ? prevWp.y : activeWp.y;
   const startZoom = activeIdx > 0 ? waypoints[activeIdx - 1].zoom : 1.0;
 
   const camX = interpolate(camTransition, [0, 1], [startX, activeWp.x]);
@@ -200,15 +201,16 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   const lensOut = sat ? interpolate(frame - activeWp.trigger_frame, [MAP_LENS.sat_hold, MAP_LENS.sat_hold + MAP_LENS.sat_fade], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)}) : 0;
   const cappedZoom = Math.min(camZoom, MAP_LENS.main_cap_pct / 100);
   const mainZoom = useLens ? cappedZoom + (camZoom - cappedZoom) * lensOut : camZoom;
-  const rawTx = cx0 - camX * mainZoom;
-  const rawTy = cy0 - camY * mainZoom;
-  const minTx = vw * (1 - mainZoom);
-  const minTy = vh * (1 - mainZoom);
-  const tx = Math.max(minTx, Math.min(0, rawTx));
-  const ty = Math.max(minTy, Math.min(0, rawTy));
-  // slice-fit crops the viewBox sides: keep the lens inside what is actually visible
+  // slice-fit crops the viewBox sides: only [visX0, vw - visX0] x [visY0, vh - visY0] is on screen
   const fit = Math.max(cardWidth / vw, svgRenderHeight / vh);
   const visX0 = (vw - cardWidth / fit) / 2, visY0 = (vh - svgRenderHeight / fit) / 2;
+  const padX = Math.max(0, visX0), padY = Math.max(0, visY0);
+  const rawTx = cx0 - camX * mainZoom;
+  const rawTy = cy0 - camY * mainZoom;
+  // clamp so the map still covers the VISIBLE window (not the whole viewBox): a 9:16 frame shows ~1/3 of the box
+  // width, and clamping to the full box pinned the camera at zoom 1 and pushed edge pins (Damascus) off-screen
+  const tx = Math.max(vw * (1 - mainZoom) - padX, Math.min(padX, rawTx));
+  const ty = Math.max(vh * (1 - mainZoom) - padY, Math.min(padY, rawTy));
   const lensC = {cx: visX0 + MAP_LENS.margin + MAP_LENS.r, cy: visY0 + MAP_LENS.margin + MAP_LENS.r};
   const lensCam = {tx: lensC.cx - camX * camZoom, ty: lensC.cy - camY * camZoom, z: camZoom};
 
