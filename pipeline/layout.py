@@ -64,4 +64,4 @@ BEAT_LEAD_FRAMES = 6
 
 # Magnifier lens for tiny places (map viewBox units, 840x520): margin from the visible corner, radius, zoom (x100) at which it appears,
 # and the cap (x100) for the main map while the lens shows the close-up.
-MAP_LENS = {"margin": 14, "r": 100, "min_zoom_pct": 220, "main_cap_pct": 155}
+MAP_LENS = {"margin": 14, "r": 100, "min_zoom_pct": 220, "main_cap_pct": 155, "sat_hold": 60, "sat_fade": 18}

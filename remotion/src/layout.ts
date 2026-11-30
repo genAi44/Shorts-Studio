@@ -97,4 +97,8 @@ export const MAP_LENS = {
   r: 100,
   min_zoom_pct: 220,
   main_cap_pct: 155,
+  // satellite map videos: the lens is a short gag, not a fixture (it covered labels/stickers for whole scenes).
+  // It holds this many frames after the place's cue, then fades while the main camera zooms in itself.
+  sat_hold: 60,
+  sat_fade: 18,
 } as const;
