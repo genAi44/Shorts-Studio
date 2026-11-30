@@ -211,7 +211,11 @@ export const MapOverlayLayer: React.FC<{overlay?: MapOverlaySpec | null; splitBo
   // width, and clamping to the full box pinned the camera at zoom 1 and pushed edge pins (Damascus) off-screen
   const tx = Math.max(vw * (1 - mainZoom) - padX, Math.min(padX, rawTx));
   const ty = Math.max(vh * (1 - mainZoom) - padY, Math.min(padY, rawTy));
-  const lensC = {cx: visX0 + MAP_LENS.margin + MAP_LENS.r, cy: visY0 + MAP_LENS.margin + MAP_LENS.r};
+  // lens in the top corner farther from the pin, so it never sits on the pin's label (Damascus label was hidden)
+  const pinU = tx + activeWp.x * mainZoom;
+  const lensInset = MAP_LENS.margin + MAP_LENS.r;
+  const lensLeft = Math.abs(pinU - (padX + lensInset)) >= Math.abs(pinU - (vw - padX - lensInset));
+  const lensC = {cx: lensLeft ? padX + lensInset : vw - padX - lensInset, cy: visY0 + lensInset};
   const lensCam = {tx: lensC.cx - camX * camZoom, ty: lensC.cy - camY * camZoom, z: camZoom};
 
   // Sonar pulse around active pin

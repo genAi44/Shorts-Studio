@@ -71,7 +71,7 @@ const Scene: React.FC<{ scene: SceneSpec; index: number }> = ({
           {!(isLegacyFullMap && hasMapOverlay) && !(hasMapOverlay && mapMode === 'full-stage' && (th.st.bg.type === 'satellite' || frame >= (scene.map_overlay?.enter_frame ?? 0) - 2)) && scene.beats.map((b, i) => (
             <Sequence key={i} from={b.from - BEAT_LEAD_FRAMES} durationInFrames={b.dur + BEAT_LEAD_FRAMES} layout="none" name={`${scene.id}:${b.kind}`}>
               <MotionCtx.Provider value={{ speed, settled: !!b.settled }}>
-                <AbsoluteFill style={{opacity: ((b as any).hide || []).some(([a, c]: number[]) => frame >= a && frame < c) ? 0 : 1}}><BeatView beat={b} /></AbsoluteFill>
+                <AbsoluteFill style={{opacity: ((b as any).hide || []).some(([a, c]: number[]) => frame >= a && frame < c) ? 0 : 1}}><BeatView beat={i === scene.beats.length - 1 ? {...b, last: true} : b} /></AbsoluteFill>
               </MotionCtx.Provider>
             </Sequence>
           ))}

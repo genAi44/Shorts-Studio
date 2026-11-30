@@ -120,7 +120,9 @@ narration (data.sentence) and the states follow the narration's order. Every ele
 id="<its id>"; every element of state N >= 2 that appears only from that state is inside <g data-state="N">...</g> (the kit reveals
 that group when its trigger word is spoken). Give the scene one state per ~2.5 s (see MOTION). A state that shows SVG elements needs
 its <g data-state="N"> around them; a state that only changes TSX elements (a text, a counter, an icon) needs no SVG group. The SVG is a real illustration of the visual concept (shapes, paths, the hero object),
-never empty, never a placeholder: >= 3 painted shapes, viewBox required, colours from the theme. The SVG is STATIC: no <animate>,
+never empty, never a placeholder: >= 3 painted shapes, viewBox required, colours from the theme. It depicts THIS video's subject:
+a landmark, building or symbol must belong to the place being narrated (never another country's icon such as pyramids or Greek columns
+for a city elsewhere); when no specific one fits, draw an abstract shape, not a borrowed monument. The SVG is STATIC: no <animate>,
 <animateTransform>, <animateMotion>, <set>, no CSS animation/transition (the kit reveals each <g data-state> on its word; any extra motion
 goes in the TSX with spring/interpolate). Also no <script>, <style>, <image>, <foreignObject>, external links or event handlers; no text
 inside the SVG (all Arabic text goes through ArText in the TSX). In the TSX never use style transition/animation either.

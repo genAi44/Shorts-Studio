@@ -25,6 +25,7 @@ export type Beat = {
   dur: number;
   title?: string;
   settled?: boolean;
+  last?: boolean; // last beat of its scene: no exit fade (the scene cut carries the transition)
   visuals?: VisualElement[];
   [k: string]: any;
 };
